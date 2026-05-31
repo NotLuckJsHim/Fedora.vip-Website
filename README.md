@@ -33,6 +33,19 @@ If the publish folder is wrong (repo root or `fedora-web` source), the page stay
 
 Netlify uses `netlify.toml` at the repo root.
 
+### Cloudflare Workers (wrangler deploy)
+
+If your build log shows `npx wrangler versions upload`, use these settings:
+
+| Setting | Value |
+|--------|--------|
+| **Build command** | `npm run build` |
+| **Deploy command** | `npx wrangler versions upload` |
+
+Root `wrangler.jsonc` must point at **`fedora-web/dist`** (built files), not `fedora-web` source.
+
+Or use one command: `npm run deploy`
+
 ### Cloudflare Pages (fix white screen)
 
 Live site was serving **source** (`/src/main.tsx`) instead of the **built** app. Use one of these:
