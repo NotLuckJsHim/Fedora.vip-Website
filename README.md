@@ -39,12 +39,14 @@ If your build log shows `npx wrangler versions upload`, use these settings:
 
 | Setting | Value |
 |--------|--------|
-| **Build command** | `npm run build` |
-| **Deploy command** | `npx wrangler versions upload` |
+| **Build command** | *(leave empty)* |
+| **Deploy command** | `npm run deploy` |
 
-Root `wrangler.jsonc` must point at **`fedora-web/dist`** (built files), not `fedora-web` source.
+Do **not** use `npx wrangler deploy` alone — `fedora-web/dist` does not exist until `npm run build` runs.
 
-Or use one command: `npm run deploy`
+`npm run deploy` = build Vite app, then `wrangler deploy`.
+
+Root `wrangler.jsonc` points at **`fedora-web/dist`** (built files), not `fedora-web` source.
 
 ### Cloudflare Pages (fix white screen)
 

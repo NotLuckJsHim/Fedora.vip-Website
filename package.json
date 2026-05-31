@@ -3,6 +3,9 @@
   "private": true,
   "scripts": {
     "build": "npm ci --prefix fedora-web && npm run build --prefix fedora-web",
-    "deploy": "npm run build && wrangler versions upload"
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.95.0"
   }
 }
