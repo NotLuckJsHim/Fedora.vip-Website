@@ -1,0 +1,7 @@
+{
+  "name": "fedora-vip-website",
+  "private": true,
+  "scripts": {
+    "build": "npm ci --prefix fedora-web && npm run build --prefix fedora-web"
+  }
+}

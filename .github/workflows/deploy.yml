@@ -1,0 +1,49 @@
+name: Build and deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: fedora-web/package-lock.json
+
+      - name: Build Vite app
+        working-directory: fedora-web
+        run: npm ci && npm run build
+
+      - name: Deploy built files to cloudflare-deploy branch
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: fedora-web/dist
+          branch: cloudflare-deploy
+          clean: true
+          single-commit: true
+          commit-message: "deploy: built site from ${{ github.sha }}"
+
+      - name: Deploy to Cloudflare Pages (optional)
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=fedora-vip-website
+          workingDirectory: fedora-web
