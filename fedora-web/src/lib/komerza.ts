@@ -1,0 +1,93 @@
+/** Komerza embed checkout — same pattern as Unique Reborned */
+
+export const KOMERZA_EMBED_SRC = 'https://checkout.komerza.com/embed/embed.iife.js';
+
+export interface KomerzaCheckoutItem {
+  productId: string;
+  variantId: string;
+  quantity?: number;
+}
+
+export interface KomerzaOpenOptions {
+  items: KomerzaCheckoutItem[];
+  theme?: 'dark' | 'light';
+  returnUrl?: string;
+}
+
+export interface KomerzaOpenResult {
+  success?: boolean;
+  message?: string;
+}
+
+interface KomerzaSdk {
+  open(options: KomerzaOpenOptions): Promise<KomerzaOpenResult | void>;
+}
+
+declare global {
+  interface Window {
+    Komerza?: KomerzaSdk;
+    KomerzaEmbed?: KomerzaSdk;
+    __fedoraKomerzaLoader?: Promise<KomerzaSdk>;
+  }
+}
+
+function getSdk(): KomerzaSdk | null {
+  return window.Komerza ?? window.KomerzaEmbed ?? null;
+}
+
+export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
+  const ready = getSdk();
+  if (ready) return Promise.resolve(ready);
+
+  if (window.__fedoraKomerzaLoader) {
+    return window.__fedoraKomerzaLoader;
+  }
+
+  window.__fedoraKomerzaLoader = new Promise((resolve, reject) => {
+    const finalize = () => {
+      const sdk = getSdk();
+      if (sdk) resolve(sdk);
+      else reject(new Error('Komerza SDK failed to load.'));
+    };
+
+    const existing = document.querySelector(`script[src="${KOMERZA_EMBED_SRC}"]`);
+    if (existing) {
+      if (getSdk()) finalize();
+      else existing.addEventListener('load', finalize, { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = KOMERZA_EMBED_SRC;
+    script.async = true;
+    script.onload = finalize;
+    script.onerror = () => reject(new Error('Could not load Komerza checkout.'));
+    document.head.appendChild(script);
+  });
+
+  window.__fedoraKomerzaLoader.catch(() => {
+    window.__fedoraKomerzaLoader = undefined;
+  });
+
+  return window.__fedoraKomerzaLoader;
+}
+
+export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
+  const sdk = await loadKomerzaEmbed();
+  let returnUrl = window.location.href;
+  try {
+    if (window.top?.location) returnUrl = window.top.location.href;
+  } catch {
+    /* cross-origin */
+  }
+
+  return sdk.open({
+    items: options.items,
+    theme: options.theme ?? 'dark',
+    returnUrl: options.returnUrl ?? returnUrl,
+  });
+}
+
+export function isKomerzaConfigured(productId: string, variantId: string) {
+  return Boolean(productId?.trim() && variantId?.trim());
+}
