@@ -3,7 +3,8 @@
   "name": "fedoravip",
   "compatibility_date": "2026-05-31",
   "assets": {
-    "directory": "./fedora-web/dist"
+    "directory": "./fedora-web/dist",
+    "not_found_handling": "single-page-application"
   },
   "observability": {
     "enabled": true
