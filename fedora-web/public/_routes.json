@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/assets/*",
+    "/img/*",
+    "/products/*",
+    "/*.js",
+    "/*.css",
+    "/*.png",
+    "/*.svg",
+    "/*.webp",
+    "/*.ico",
+    "/fedora-logo-nobg.png",
+    "/fedora-logo-bg.png",
+    "/favicon.svg",
+    "/icons.svg",
+    "/api/*"
+  ]
+}

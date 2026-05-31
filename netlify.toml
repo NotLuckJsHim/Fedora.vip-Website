@@ -1,0 +1,17 @@
+# Build and publish the Vite app (not the repo root or raw source).
+[build]
+  base = "fedora-web"
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/api/discord-stats"
+  to = "https://discord.com/api/v10/invites/SN4zq7exVB?with_counts=true"
+  status = 200
+  force = true
+
+# SPA fallback — Netlify serves real files in /assets, /img, etc. first.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
