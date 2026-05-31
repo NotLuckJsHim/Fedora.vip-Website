@@ -1,0 +1,18 @@
+---
+description: Always commit and push Fedora.vip changes to GitHub after completing work
+alwaysApply: true
+---
+
+# Git push by default
+
+After making code or config changes in this repo:
+
+1. Commit with a clear message describing the fix or feature.
+2. Push to `origin main` on `https://github.com/SiahFunds/Fedora.vip-Website.git`.
+3. Do not ask whether to push unless the user explicitly says not to commit/push.
+
+Use the repo author identity already configured locally. Refresh PATH so `git` is available:
+
+`$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+
+Only skip push when there are no changes, or the user forbids it.
