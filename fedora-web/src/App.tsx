@@ -16,10 +16,12 @@ const FaqPage = lazy(() => import('./pages/FaqPage'));
 const DashboardGate = lazy(() => import('./pages/DashboardPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const DiscordCallbackPage = lazy(() => import('./pages/DiscordCallbackPage'));
+const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'));
 const DashboardOverview = lazy(() => import('./pages/dashboard/DashboardOverview'));
 const DashboardOrders = lazy(() => import('./pages/dashboard/DashboardOrders'));
 const DashboardLicenses = lazy(() => import('./pages/dashboard/DashboardLicenses'));
 const DashboardProfile = lazy(() => import('./pages/dashboard/DashboardProfile'));
+const DashboardChat = lazy(() => import('./pages/dashboard/DashboardChat'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -52,11 +54,13 @@ export default function App() {
                 <Route path="/login" element={<AuthPage />} />
                 <Route path="/signup" element={<AuthPage />} />
                 <Route path="/discord-callback" element={<DiscordCallbackPage />} />
+                <Route path="/auth/callback" element={<AuthCallbackPage />} />
                 <Route path="/dashboard" element={<DashboardGate />}>
                   <Route element={<DashboardShell />}>
                     <Route index element={<DashboardOverview />} />
                     <Route path="orders" element={<DashboardOrders />} />
                     <Route path="licenses" element={<DashboardLicenses />} />
+                    <Route path="chat" element={<DashboardChat />} />
                     <Route path="profile" element={<DashboardProfile />} />
                   </Route>
                 </Route>

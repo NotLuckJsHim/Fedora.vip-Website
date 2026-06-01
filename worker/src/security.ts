@@ -9,7 +9,9 @@ const ALLOWED_ORIGINS = new Set([
   'https://fedora.vip',
   'https://www.fedora.vip',
   'http://localhost:5173',
+  'http://localhost:5174',
   'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
 ]);
 
 export function isUuid(value: string): boolean {
@@ -52,7 +54,7 @@ export function getClientIp(request: Request): string {
 export function corsHeaders(request: Request): HeadersInit {
   const origin = request.headers.get('Origin');
   const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers':
       'Authorization, Content-Type, X-Fedora-Discord-Id, X-Fedora-Discord-Email',
     'Access-Control-Max-Age': '86400',

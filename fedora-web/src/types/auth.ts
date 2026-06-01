@@ -19,6 +19,8 @@ export type DashboardOrderItem = {
   name: string;
   quantity: number;
   variantName?: string;
+  unitPrice?: number;
+  lineTotal?: number;
 };
 
 export type DashboardOrder = {

@@ -6,6 +6,7 @@ const nav = [
   { to: '/dashboard', label: 'Overview', icon: Icons.Home, end: true },
   { to: '/dashboard/orders', label: 'Orders', icon: Icons.Package },
   { to: '/dashboard/licenses', label: 'Licenses', icon: Icons.Key },
+  { to: '/dashboard/chat', label: 'Chat', icon: Icons.Message },
   { to: '/dashboard/profile', label: 'Profile', icon: Icons.User },
 ];
 
@@ -27,14 +28,24 @@ export function DashboardShell() {
 
   return (
     <div className="dash-layout">
-      <aside className="dash-sidebar card">
+      <aside className="dash-sidebar">
+        <div className="dash-sidebar__brand">
+          <span className="dash-sidebar__brand-dot" aria-hidden />
+          <div>
+            <p className="dash-sidebar__brand-title">Customer hub</p>
+            <p className="dash-sidebar__brand-sub">Fedora.vip</p>
+          </div>
+        </div>
+
         <div className="dash-sidebar__user">
-          <div className="dash-sidebar__avatar">
-            {avatar ? (
-              <img src={avatar} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <span>{displayName.charAt(0).toUpperCase()}</span>
-            )}
+          <div className="dash-sidebar__avatar-wrap">
+            <div className="dash-sidebar__avatar">
+              {avatar ? (
+                <img src={avatar} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span>{displayName.charAt(0).toUpperCase()}</span>
+              )}
+            </div>
           </div>
           <div className="min-w-0">
             <p className="truncate font-display text-sm font-semibold text-zinc-100">{displayName}</p>
@@ -42,22 +53,30 @@ export function DashboardShell() {
           </div>
         </div>
 
-        <nav className="dash-nav">
+        <nav className="dash-nav" aria-label="Dashboard">
           {nav.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-                <Icon size={16} />
+                <span className="dash-nav__icon">
+                  <Icon size={18} />
+                </span>
                 {item.label}
               </NavLink>
             );
           })}
         </nav>
 
-        <button type="button" onClick={handleSignOut} className="dash-nav__logout">
-          <Icons.LogOut size={16} />
-          Sign out
-        </button>
+        <div className="dash-sidebar__footer">
+          <NavLink to="/store" className="dash-nav__store">
+            <Icons.Shop size={18} />
+            Browse store
+          </NavLink>
+          <button type="button" onClick={handleSignOut} className="dash-nav__logout">
+            <Icons.LogOut size={16} />
+            Sign out
+          </button>
+        </div>
       </aside>
 
       <div className="dash-main">

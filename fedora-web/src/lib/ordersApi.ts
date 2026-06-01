@@ -1,5 +1,4 @@
 import type { DashboardOrder } from '../types/auth';
-import { isTestSessionActive, TEST_ORDERS } from './authTestMode';
 import { readDiscordSession } from './discordAuth';
 import { supabase } from './supabase';
 
@@ -12,11 +11,39 @@ const ORDERS_TIMEOUT_MS = 15_000;
 let lastFetchAt = 0;
 const MIN_FETCH_INTERVAL_MS = 2_000;
 
-export async function fetchUserOrders(): Promise<OrdersResponse> {
-  if (isTestSessionActive()) {
-    return { orders: TEST_ORDERS };
+/** Lightweight orders peek for chat access (no throttle). */
+export async function peekUserOrders(): Promise<DashboardOrder[]> {
+  const headers: Record<string, string> = {};
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  if (!headers.Authorization) {
+    const discord = readDiscordSession();
+    if (discord?.user.email) {
+      headers['X-Fedora-Discord-Id'] = discord.userId;
+      headers['X-Fedora-Discord-Email'] = discord.user.email;
+    } else {
+      return [];
+    }
   }
 
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'GET',
+      headers,
+      credentials: 'same-origin',
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as OrdersResponse;
+    return body.orders ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchUserOrders(): Promise<OrdersResponse> {
   const headers: Record<string, string> = {};
 
   if (supabase) {

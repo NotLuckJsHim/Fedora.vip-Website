@@ -1,14 +1,12 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { ConfigNotice } from '../auth/ConfigNotice';
 import { PageShell } from '../ui/PageShell';
-import { TestModeBanner } from './TestModeBanner';
 import { useAuth } from '../../context/AuthContext';
-import { isDashboardTestMode } from '../../lib/authTestMode';
 
 export function DashboardGate() {
   const { configured, loading, user } = useAuth();
 
-  if (!configured && !isDashboardTestMode()) {
+  if (!configured) {
     return (
       <PageShell>
         <section className="pt-28 pb-24 sm:pt-36">
@@ -38,7 +36,6 @@ export function DashboardGate() {
     <PageShell>
       <section className="dash-page pt-24 pb-20 sm:pt-28 sm:pb-24">
         <div className="container-main">
-          <TestModeBanner />
           <Outlet />
         </div>
       </section>

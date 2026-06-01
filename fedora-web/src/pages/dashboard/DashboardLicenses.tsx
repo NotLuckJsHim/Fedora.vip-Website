@@ -1,26 +1,24 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
+import { DashboardPageHeader } from '../../components/dashboard/DashboardPageHeader';
+import { LicenseKeyCard, type LicenseKeyRow } from '../../components/dashboard/LicenseKeyCard';
 import { fetchUserOrders } from '../../lib/ordersApi';
-
-type LicenseRow = {
-  orderId: string;
-  key: string;
-  productHint: string;
-};
+import { matchLicenseProduct } from '../../lib/licenseProduct';
 
 export default function DashboardLicenses() {
-  const [rows, setRows] = useState<LicenseRow[]>([]);
+  const [rows, setRows] = useState<LicenseKeyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchUserOrders().then(({ orders, error: err }) => {
-      const list: LicenseRow[] = [];
+      const list: LicenseKeyRow[] = [];
       for (const order of orders) {
         const hint = order.items[0]?.name ?? 'Fedora product';
         for (const key of order.licenseKeys) {
-          list.push({ orderId: order.id, key, productHint: hint });
+          list.push({ key, productHint: hint, orderId: order.id });
         }
       }
       setRows(list);
@@ -41,62 +39,57 @@ export default function DashboardLicenses() {
 
   return (
     <div className="dash-panel">
-      <header className="dash-panel__header">
-        <div>
-          <p className="dash-panel__eyebrow">Licenses</p>
-          <h1 className="dash-panel__title">Your keys</h1>
-          <p className="dash-panel__desc">License keys delivered from completed orders.</p>
-        </div>
-      </header>
+      <DashboardPageHeader
+        eyebrow="Delivery"
+        title="License keys"
+        description="Each purchase has its own key — same style as the store, ready to copy and activate."
+        action={
+          <Link to="/dashboard/orders" className="btn-secondary shrink-0 gap-2">
+            <Icons.Package size={18} />
+            Orders
+          </Link>
+        }
+      />
 
       {loading && (
-        <div className="flex justify-center py-16">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <div className="dash-loading">
+          <div className="dash-loading__spinner" />
+          <p className="dash-loading__text">Loading keys…</p>
         </div>
       )}
 
-      {!loading && error && (
-        <div className="card border-amber-500/20 bg-amber-500/5 p-5 text-sm text-zinc-400">{error}</div>
-      )}
+      {!loading && error && <div className="dash-alert dash-alert--warn">{error}</div>}
 
       {!loading && !error && rows.length === 0 && (
-        <div className="card p-10 text-center">
-          <span className="icon-box-lg mx-auto">
-            <Icons.Key size={26} />
+        <div className="dash-empty">
+          <span className="dash-empty__icon">
+            <Icons.Key size={28} />
           </span>
-          <p className="mt-4 text-sm text-zinc-400">
-            No license keys yet. Keys appear here after your order is delivered.
+          <p className="dash-empty__title">No keys yet</p>
+          <p className="dash-empty__text">
+            License keys appear here after your order is delivered.
           </p>
+          <Link to="/store" className="btn-primary mt-6 inline-flex gap-2">
+            <Icons.Shop size={18} />
+            Browse store
+          </Link>
         </div>
       )}
 
-      <div className="space-y-3">
-        {rows.map((row) => (
-          <div key={`${row.orderId}-${row.key}`} className="dash-license card">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-zinc-500">{row.productHint}</p>
-              <code className="mt-2 block break-all font-mono text-sm text-zinc-200">{row.key}</code>
-            </div>
-            <button
-              type="button"
-              onClick={() => void copyKey(row.key)}
-              className="btn-secondary shrink-0 gap-1.5 py-2 text-xs"
-            >
-              {copied === row.key ? (
-                <>
-                  <Icons.Check size={14} />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Icons.Copy size={14} />
-                  Copy
-                </>
-              )}
-            </button>
-          </div>
-        ))}
-      </div>
+      {rows.length > 0 && (
+        <div className="dashboard-cards-grid">
+          {rows.map((row, index) => (
+            <LicenseKeyCard
+              key={`${row.orderId}-${row.key}`}
+              row={row}
+              product={matchLicenseProduct(row.productHint)}
+              copied={copied === row.key}
+              onCopy={() => void copyKey(row.key)}
+              index={index}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

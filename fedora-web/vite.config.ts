@@ -12,6 +12,14 @@ export default defineConfig({
         target: 'http://127.0.0.1:8787',
         changeOrigin: true,
       },
+      '/api/chat': {
+        target: 'http://127.0.0.1:8787',
+        changeOrigin: true,
+      },
+      '/api/auth': {
+        target: 'http://127.0.0.1:8787',
+        changeOrigin: true,
+      },
       '/api/discord-stats': {
         target: 'https://discord.com',
         changeOrigin: true,

@@ -2,13 +2,17 @@ import {
   applySecurityHeaders,
   checkRateLimit,
   corsHeaders,
-  extractBearerToken,
   getClientIp,
   isAllowedSupabaseUrl,
-  isValidEmail,
   isUuid,
   type RateLimitEnv,
 } from './security';
+import { getUserEmail } from './authEmail';
+import { getUserIdentity } from './authIdentity';
+import { handleMagicLink } from './authMagicLink';
+import { handleChat } from './chat';
+import { promoteToClient } from './chatAccess';
+import { normalizeOrder, type KomerzaOrder } from './orderNormalize';
 
 export interface Env extends RateLimitEnv {
   ASSETS: Fetcher;
@@ -16,28 +20,11 @@ export interface Env extends RateLimitEnv {
   KOMERZA_STORE_ID: string;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
+  SITE_URL?: string;
 }
-
-type KomerzaOrder = {
-  id?: string;
-  status?: string;
-  dateCreated?: string;
-  amount?: number;
-  currencyCode?: string;
-  gateway?: string;
-  items?: Array<{
-    name?: string;
-    productName?: string;
-    quantity?: number;
-    variantName?: string;
-  }>;
-  deliveredItems?: Array<{
-    content?: string;
-    licenseKey?: string;
-    key?: string;
-    value?: string;
-  }>;
-};
 
 function json(
   data: unknown,
@@ -55,97 +42,6 @@ function json(
 
 function apiError(message: string, status: number, request: Request): Response {
   return json({ error: message, orders: [] }, status, corsHeaders(request));
-}
-
-async function verifyDiscordEmail(
-  env: Env,
-  discordId: string,
-  email: string,
-): Promise<boolean> {
-  const url = new URL(`${env.SUPABASE_URL}/rest/v1/users`);
-  url.searchParams.set('id', `eq.${discordId}`);
-  url.searchParams.set('select', 'discord_email');
-
-  const res = await fetch(url.toString(), {
-    headers: {
-      apikey: env.SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
-      Accept: 'application/json',
-    },
-  });
-
-  if (!res.ok) return false;
-  const rows = (await res.json()) as { discord_email?: string }[];
-  const stored = rows[0]?.discord_email?.trim().toLowerCase();
-  return Boolean(stored && stored === email.trim().toLowerCase());
-}
-
-async function getUserEmail(request: Request, env: Env): Promise<string | null> {
-  if (!env.SUPABASE_ANON_KEY || !isAllowedSupabaseUrl(env.SUPABASE_URL)) {
-    return null;
-  }
-
-  const token = extractBearerToken(request);
-  if (token) {
-    const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: env.SUPABASE_ANON_KEY,
-      },
-    });
-
-    if (!res.ok) return null;
-    const user = (await res.json()) as { email?: string };
-    const email = user.email?.trim().toLowerCase() ?? '';
-    return isValidEmail(email) ? email : null;
-  }
-
-  const discordId = request.headers.get('X-Fedora-Discord-Id')?.trim();
-  const discordEmail = request.headers.get('X-Fedora-Discord-Email')?.trim().toLowerCase();
-  if (!discordId || !discordEmail || !isValidEmail(discordEmail)) {
-    return null;
-  }
-
-  const verified = await verifyDiscordEmail(env, discordId, discordEmail);
-  return verified ? discordEmail : null;
-}
-
-function extractLicenseKeys(order: KomerzaOrder): string[] {
-  const keys: string[] = [];
-  for (const item of order.deliveredItems ?? []) {
-    const k = item.licenseKey ?? item.key ?? item.content ?? item.value;
-    if (k && typeof k === 'string' && k.length <= 512) keys.push(k);
-  }
-  return keys;
-}
-
-function normalizeOrder(raw: KomerzaOrder) {
-  const status =
-    typeof raw.status === 'string' ? raw.status.slice(0, 64) : 'unknown';
-  const currency =
-    typeof raw.currencyCode === 'string' ? raw.currencyCode.slice(0, 8) : 'USD';
-
-  return {
-    id: typeof raw.id === 'string' ? raw.id.slice(0, 64) : 'unknown',
-    status,
-    createdAt: raw.dateCreated ?? new Date().toISOString(),
-    total: typeof raw.amount === 'number' && Number.isFinite(raw.amount) ? raw.amount : 0,
-    currency,
-    gateway:
-      typeof raw.gateway === 'string' ? raw.gateway.slice(0, 32) : undefined,
-    items: (raw.items ?? []).slice(0, 50).map((item) => ({
-      name: String(item.productName ?? item.name ?? 'Product').slice(0, 120),
-      quantity:
-        typeof item.quantity === 'number' && item.quantity > 0
-          ? Math.min(item.quantity, 99)
-          : 1,
-      variantName:
-        typeof item.variantName === 'string'
-          ? item.variantName.slice(0, 80)
-          : undefined,
-    })),
-    licenseKeys: extractLicenseKeys(raw),
-  };
 }
 
 async function handleOrders(request: Request, env: Env): Promise<Response> {
@@ -212,6 +108,12 @@ async function handleOrders(request: Request, env: Env): Promise<Response> {
     .map(normalizeOrder)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+  const identity = await getUserIdentity(request, env);
+  if (identity && orders.length > 0) {
+    const displayName = request.headers.get('X-Fedora-Display-Name')?.trim().slice(0, 40);
+    await promoteToClient(env, identity, displayName || null);
+  }
+
   return json({ orders }, 200, corsHeaders(request));
 }
 
@@ -249,6 +151,32 @@ export default {
           return apiError('Method not allowed.', 405, request);
         }
         return handleOrders(request, env);
+      }
+
+      if (url.pathname === '/api/auth/magic-link') {
+        if (request.method !== 'POST') {
+          return apiError('Method not allowed.', 405, request);
+        }
+        return handleMagicLink(request, env);
+      }
+
+      if (
+        url.pathname === '/api/chat/messages' ||
+        url.pathname === '/api/chat/access' ||
+        url.pathname === '/api/chat/redeem'
+      ) {
+        if (url.pathname === '/api/chat/messages') {
+          if (request.method !== 'GET' && request.method !== 'POST') {
+            return apiError('Method not allowed.', 405, request);
+          }
+        } else if (url.pathname === '/api/chat/access') {
+          if (request.method !== 'GET') {
+            return apiError('Method not allowed.', 405, request);
+          }
+        } else if (request.method !== 'POST') {
+          return apiError('Method not allowed.', 405, request);
+        }
+        return handleChat(request, env);
       }
 
       return apiError('Not found.', 404, request);

@@ -3,6 +3,15 @@ KOMERZA_API_KEY=
 KOMERZA_STORE_ID=966adc2e-6747-46f9-aeaf-8ce5759c5ba8
 SUPABASE_URL=https://ffxftuwgypjecrxsjtjs.supabase.co
 SUPABASE_ANON_KEY=sb_publishable_bdgqJEc3VP8BqNNAjeHnjA_L_qFpART
+# Required for dashboard chat + email magic-link login (never expose in VITE_*)
+SUPABASE_SERVICE_ROLE_KEY=
+
+# Resend — magic-link sign-in emails (https://resend.com/api-keys)
+RESEND_API_KEY=
+# Verified sender, e.g. Fedora.vip <auth@fedora.vip> or onboarding@resend.dev for testing
+RESEND_FROM=Fedora.vip <onboarding@resend.dev>
+# Production site URL for email links (optional locally — uses request Origin)
+SITE_URL=https://fedora.vip
 
 # Optional: enable Worker rate limits (see SECURITY.md)
 # Create with: npx wrangler kv namespace create RATE_LIMIT

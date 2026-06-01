@@ -33,19 +33,27 @@ From the repo root you can also run `npm run dev` (same as `fedora-web`).
 | Project URL | `https://ffxftuwgypjecrxsjtjs.supabase.co` |
 | Publishable key | `sb_publishable_…` (see `fedora-web/.env.example`) |
 
-Discord sign-in syncs to `public.users`. Email accounts use **Supabase Auth** + `public.profiles`.
+Discord sign-in syncs to `public.users`. Email sign-in uses a **magic link** sent via [Resend](https://resend.com) (Supabase session + `public.profiles`).
 
 1. In Supabase SQL editor, run **`supabase/fedora_shared_db.sql`** (then `supabase/security.sql` if not already applied).
-2. **Authentication → Providers**: enable Email for Fedora sign-up/login.
-3. **Authentication → URL configuration**: add `https://fedora.vip` and `http://localhost:5173` as site / redirect URLs.
+2. **Authentication → URL configuration** — Site URL + Redirect URLs must include:
+   - `https://fedora.vip/auth/callback`
+   - `http://localhost:5173/auth/callback` (and `5174` if Vite uses another port)
+3. **Resend** — Create an API key and verify a sending domain (or use `onboarding@resend.dev` for testing to your own inbox only).
 4. Optional overrides in `fedora-web/.env.local` / Cloudflare (defaults are already set in code):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 5. **Worker secrets** (Cloudflare or `.dev.vars`):
    - `KOMERZA_API_KEY`, `KOMERZA_STORE_ID`
    - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same values as above)
+   - `SUPABASE_SERVICE_ROLE_KEY` (chat + magic-link login — server only, never `VITE_*`)
+   - `RESEND_API_KEY`, `RESEND_FROM` (e.g. `Fedora.vip <auth@fedora.vip>`)
+   - `SITE_URL` (optional in dev; production: `https://fedora.vip`)
+6. Run **`supabase/community_chat.sql`** for the shared customer chat (members, redemptions, messages).
 
-Orders load via `GET /api/orders` (checkout email must match the signed-in account). Local dev: `npx wrangler dev` + `npm run dev`.
+Email login: `POST /api/auth/magic-link` with `{ "email": "…" }` (optional `"signup": true`, `"displayName"` for sign-up).
+
+Orders load via `GET /api/orders` (checkout email must match the signed-in account). Dashboard **Chat** uses `GET` / `POST /api/chat/messages`. Local dev: `npx wrangler dev` + `npm run dev`.
 
 **Discord sign-up (recommended)** — In the [Discord Developer Portal](https://discord.com/developers/applications), add redirect URL:
 

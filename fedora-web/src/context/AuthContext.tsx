@@ -9,38 +9,22 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { AuthUser, UserProfile } from '../types/auth';
-import { mapAuthErrorMessage } from '../lib/authErrors';
+import { requestMagicLink } from '../lib/authApi';
 import {
   clearDiscordSession,
   readDiscordSession,
   startDiscordLogin,
   type FedoraDiscordSession,
 } from '../lib/discordAuth';
-import {
-  activateTestSession,
-  clearTestSession,
-  isDashboardTestMode,
-  isTestSessionActive,
-  TEST_AUTH_USER,
-  TEST_PROFILE,
-} from '../lib/authTestMode';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
-  normalizeEmail,
   sanitizeProfilePatch,
   validateAvatarFile,
   validateBio,
   validateDisplayName,
   validateEmail,
-  validatePassword,
   validateUsername,
 } from '../lib/validation';
-
-type SignUpResult = {
-  error: string | null;
-  needsEmailConfirmation?: boolean;
-  hasSession?: boolean;
-};
 
 type AuthContextValue = {
   configured: boolean;
@@ -49,8 +33,10 @@ type AuthContextValue = {
   user: AuthUser | null;
   profile: UserProfile | null;
   isDiscord: boolean;
-  signUp: (email: string, password: string, displayName?: string) => Promise<SignUpResult>;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  sendMagicLink: (
+    email: string,
+    options?: { signup?: boolean; displayName?: string },
+  ) => Promise<{ error: string | null; message?: string }>;
   signInWithDiscord: (postLoginPath?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -58,8 +44,6 @@ type AuthContextValue = {
     patch: Partial<Pick<UserProfile, 'display_name' | 'username' | 'bio'>>,
   ) => Promise<{ error: string | null }>;
   uploadAvatar: (file: File) => Promise<{ error: string | null; url?: string }>;
-  isTestMode: boolean;
-  signInAsTestUser: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -103,21 +87,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
   const [discordSession, setDiscordSession] = useState<FedoraDiscordSession | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [testActive, setTestActive] = useState(() => isTestSessionActive());
 
   const syncAuthFromStorage = useCallback(() => {
     setDiscordSession(readDiscordSession());
-    setTestActive(isTestSessionActive());
   }, []);
 
   const authUser = useMemo<AuthUser | null>(() => {
-    if (testActive) return TEST_AUTH_USER;
     if (supabaseUser) return mapSupabaseUser(supabaseUser);
     if (discordSession) return mapDiscordSession(discordSession);
     return null;
-  }, [testActive, supabaseUser, discordSession]);
-
-  const activeProfile = testActive ? TEST_PROFILE : profile;
+  }, [supabaseUser, discordSession]);
 
   const refreshProfile = useCallback(async () => {
     if (!supabaseUser?.id) {
@@ -128,23 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(next);
   }, [supabaseUser?.id]);
 
-  const signInAsTestUser = useCallback(() => {
-    if (!isDashboardTestMode()) return;
-    activateTestSession();
-    setTestActive(true);
-    setSupabaseUser(null);
-    setSession(null);
-    setDiscordSession(null);
-    setProfile(TEST_PROFILE);
-  }, []);
-
   useEffect(() => {
     syncAuthFromStorage();
-
-    if (isTestSessionActive()) {
-      setProfile(TEST_PROFILE);
-      setLoading(false);
-    }
 
     if (!supabase) {
       setLoading(false);
@@ -155,15 +119,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
-      if (!isTestSessionActive()) {
-        setSession(data.session);
-        setSupabaseUser(data.session?.user ?? null);
-      }
+      setSession(data.session);
+      setSupabaseUser(data.session?.user ?? null);
       setLoading(false);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (isTestSessionActive()) return;
       setSession(nextSession);
       setSupabaseUser(nextSession?.user ?? null);
       setLoading(false);
@@ -187,60 +148,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void loadProfile(supabaseUser.id).then(setProfile);
   }, [supabaseUser?.id]);
 
-  const signUp = useCallback(
-    async (email: string, password: string, displayName?: string): Promise<SignUpResult> => {
-      if (!supabase) return { error: 'Auth is not configured.' };
-
+  const sendMagicLink = useCallback(
+    async (email: string, options?: { signup?: boolean; displayName?: string }) => {
       const emailErr = validateEmail(email);
       if (emailErr) return { error: emailErr };
-      const passErr = validatePassword(password, true);
-      if (passErr) return { error: passErr };
-      if (displayName) {
-        const nameErr = validateDisplayName(displayName);
+
+      if (options?.displayName) {
+        const nameErr = validateDisplayName(options.displayName);
         if (nameErr) return { error: nameErr };
       }
 
-      const { data, error } = await supabase.auth.signUp({
-        email: normalizeEmail(email),
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/login`,
-          data: displayName?.trim()
-            ? { display_name: displayName.trim().slice(0, 40) }
-            : undefined,
-        },
-      });
-
-      if (error) {
-        return { error: mapAuthErrorMessage(error.message) };
-      }
-
-      return {
-        error: null,
-        hasSession: Boolean(data.session),
-        needsEmailConfirmation: !data.session,
-      };
+      const result = await requestMagicLink(email, options);
+      if (result.error) return { error: result.error };
+      return { error: null, message: result.message };
     },
     [],
   );
-
-  const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: 'Auth is not configured.' };
-
-    const emailErr = validateEmail(email);
-    if (emailErr) return { error: emailErr };
-    const passErr = validatePassword(password);
-    if (passErr) return { error: passErr };
-
-    clearDiscordSession();
-    setDiscordSession(null);
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email: normalizeEmail(email),
-      password,
-    });
-    return { error: error ? mapAuthErrorMessage(error.message) : null };
-  }, []);
 
   const signInWithDiscord = useCallback(async (postLoginPath = '/dashboard') => {
     if (supabase) {
@@ -252,8 +175,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    clearTestSession();
-    setTestActive(false);
     clearDiscordSession();
     setDiscordSession(null);
     if (supabase) {
@@ -330,38 +251,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      configured: isSupabaseConfigured || isDashboardTestMode(),
+      configured: isSupabaseConfigured,
       loading,
       session,
       user: authUser,
-      profile: activeProfile,
-      isDiscord: Boolean(!testActive && discordSession && !supabaseUser),
-      signUp,
-      signIn,
+      profile,
+      isDiscord: Boolean(discordSession && !supabaseUser),
+      sendMagicLink,
       signInWithDiscord,
       signOut,
       refreshProfile,
       updateProfile,
       uploadAvatar,
-      isTestMode: testActive,
-      signInAsTestUser,
     }),
     [
       loading,
       session,
       authUser,
-      activeProfile,
-      testActive,
+      profile,
       discordSession,
       supabaseUser,
-      signUp,
-      signIn,
+      sendMagicLink,
       signInWithDiscord,
       signOut,
       refreshProfile,
       updateProfile,
       uploadAvatar,
-      signInAsTestUser,
     ],
   );
 
