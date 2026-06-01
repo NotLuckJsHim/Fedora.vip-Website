@@ -52,7 +52,7 @@ export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
     return window.__fedoraKomerzaLoader;
   }
 
-  window.__fedoraKomerzaLoader = new Promise((resolve, reject) => {
+  window.__fedoraKomerzaLoader = new Promise<KomerzaSdk>((resolve, reject) => {
     const finalize = () => {
       const sdk = getSdk();
       if (!sdk || typeof sdk.open !== 'function') {
@@ -85,12 +85,12 @@ export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
     script.onload = finalize;
     script.onerror = () => reject(new Error('Checkout failed to load.'));
     document.head.appendChild(script);
-  }).catch((error) => {
+  }).catch((error: unknown) => {
     window.__fedoraKomerzaLoader = undefined;
     throw error;
   });
 
-  return window.__fedoraKomerzaLoader;
+  return window.__fedoraKomerzaLoader!;
 }
 
 export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
