@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function DashboardProfile() {
-  const { user, profile, isDiscord, updateProfile, uploadAvatar } = useAuth();
+  const { user, profile, isDiscord, isTestMode, updateProfile, uploadAvatar } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
@@ -58,7 +58,13 @@ export default function DashboardProfile() {
         </div>
       </header>
 
-      {isDiscord && (
+      {isTestMode && (
+        <div className="card mb-4 border-amber-500/25 bg-amber-500/5 p-4 text-sm text-zinc-400">
+          Test mode profile — changes are not saved to the database.
+        </div>
+      )}
+
+      {isDiscord && !isTestMode && (
         <div className="card mb-4 border-brand/25 bg-brand/5 p-4 text-sm text-zinc-400">
           Signed in with Discord. Avatar and name come from your Discord account. Email profile
           fields apply only to email accounts.
@@ -71,7 +77,7 @@ export default function DashboardProfile() {
             type="button"
             className="dash-profile__avatar-btn"
             onClick={() => fileRef.current?.click()}
-            disabled={uploading || isDiscord}
+            disabled={uploading || isDiscord || isTestMode}
           >
             <div className="dash-profile__avatar">
               {avatar ? (
@@ -84,7 +90,7 @@ export default function DashboardProfile() {
               {isDiscord ? 'From Discord' : uploading ? 'Uploading…' : 'Change photo'}
             </span>
           </button>
-          {!isDiscord && (
+          {!isDiscord && !isTestMode && (
             <input
               ref={fileRef}
               type="file"
@@ -110,7 +116,7 @@ export default function DashboardProfile() {
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Your name"
               maxLength={40}
-              disabled={isDiscord}
+              disabled={isDiscord || isTestMode}
             />
           </label>
 
@@ -124,7 +130,7 @@ export default function DashboardProfile() {
               maxLength={24}
               pattern="[a-zA-Z0-9_]{3,24}"
               title="3–24 characters: letters, numbers, underscore"
-              disabled={isDiscord}
+              disabled={isDiscord || isTestMode}
             />
           </label>
 
@@ -136,7 +142,7 @@ export default function DashboardProfile() {
               onChange={(e) => setBio(e.target.value)}
               placeholder="Optional — tell the community about yourself"
               maxLength={160}
-              disabled={isDiscord}
+              disabled={isDiscord || isTestMode}
             />
           </label>
 
@@ -146,9 +152,9 @@ export default function DashboardProfile() {
           <button
             type="submit"
             className="btn-primary w-full sm:w-auto"
-            disabled={saving || isDiscord}
+            disabled={saving || isDiscord || isTestMode}
           >
-            {isDiscord ? 'Discord account' : saving ? 'Saving…' : 'Save changes'}
+            {isTestMode ? 'Test mode' : isDiscord ? 'Discord account' : saving ? 'Saving…' : 'Save changes'}
           </button>
         </form>
       </div>

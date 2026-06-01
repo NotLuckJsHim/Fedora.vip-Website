@@ -1,4 +1,5 @@
 import type { DashboardOrder } from '../types/auth';
+import { isTestSessionActive, TEST_ORDERS } from './authTestMode';
 import { readDiscordSession } from './discordAuth';
 import { supabase } from './supabase';
 
@@ -12,6 +13,10 @@ let lastFetchAt = 0;
 const MIN_FETCH_INTERVAL_MS = 2_000;
 
 export async function fetchUserOrders(): Promise<OrdersResponse> {
+  if (isTestSessionActive()) {
+    return { orders: TEST_ORDERS };
+  }
+
   const headers: Record<string, string> = {};
 
   if (supabase) {

@@ -5,13 +5,16 @@ import { Icons } from '../components/Icons';
 import { ConfigNotice } from '../components/auth/ConfigNotice';
 import { PageShell } from '../components/ui/PageShell';
 import { useAuth } from '../context/AuthContext';
+import { isDashboardTestMode } from '../lib/authTestMode';
 import { easeOut } from '../lib/motion';
 
 export default function AuthPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const isSignup = location.pathname === '/signup';
-  const { configured, loading, user, signIn, signUp, signInWithDiscord } = useAuth();
+  const { configured, loading, user, signIn, signUp, signInWithDiscord, signInAsTestUser } =
+    useAuth();
+  const testMode = isDashboardTestMode();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,10 +35,21 @@ export default function AuthPage() {
     return <Navigate to={redirectTo} replace />;
   }
 
+  const goTestDashboard = () => {
+    signInAsTestUser();
+    navigate(redirectTo, { replace: true });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+
+    if (testMode) {
+      goTestDashboard();
+      return;
+    }
+
     setSubmitting(true);
 
     if (isSignup) {
@@ -64,6 +78,10 @@ export default function AuthPage() {
   };
 
   const handleDiscord = async () => {
+    if (testMode) {
+      goTestDashboard();
+      return;
+    }
     setError(null);
     setDiscordLoading(true);
     const err = await signInWithDiscord(redirectTo);
@@ -88,6 +106,12 @@ export default function AuthPage() {
             >
               <div className="auth-card__glow" aria-hidden />
               <div className="auth-card__inner">
+                {testMode && (
+                  <p className="auth-message auth-message--success mb-4 text-center">
+                    Test mode — Sign in skips auth and opens the dashboard with sample data.
+                  </p>
+                )}
+
                 <div className="text-center">
                   <span className="auth-card__badge">
                     <Icons.User size={14} />
@@ -110,7 +134,11 @@ export default function AuthPage() {
                   className="btn-primary mt-8 w-full gap-2"
                 >
                   <Icons.Message size={18} />
-                  {discordLoading ? 'Redirecting…' : 'Continue with Discord'}
+                  {discordLoading
+                    ? 'Redirecting…'
+                    : testMode
+                      ? 'Enter dashboard (test)'
+                      : 'Continue with Discord'}
                 </button>
 
                 <div className="auth-divider my-6">or use email</div>
@@ -179,7 +207,15 @@ export default function AuthPage() {
                     className="btn-secondary w-full gap-2"
                     disabled={submitting || discordLoading}
                   >
-                    {submitting ? 'Please wait…' : isSignup ? 'Create account with email' : 'Sign in with email'}
+                    {submitting
+                      ? 'Please wait…'
+                      : testMode
+                        ? isSignup
+                          ? 'Enter dashboard (test)'
+                          : 'Sign in (test)'
+                        : isSignup
+                          ? 'Create account with email'
+                          : 'Sign in with email'}
                   </button>
                 </form>
 
