@@ -10,9 +10,10 @@ import { easeOut } from '../lib/motion';
 export default function AuthPage() {
   const location = useLocation();
   const isSignup = location.pathname === '/signup';
-  const { configured, loading, user, sendMagicLink, signInWithDiscord } = useAuth();
+  const { configured, loading, user, signUp, signIn, signInWithDiscord } = useAuth();
 
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -20,33 +21,61 @@ export default function AuthPage() {
   const [discordLoading, setDiscordLoading] = useState(false);
 
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+  const confirmedPending = Boolean(
+    (location.state as { confirmedPending?: boolean } | null)?.confirmedPending,
+  );
 
   useEffect(() => {
     setError(null);
     setSuccess(null);
   }, [isSignup]);
 
+  useEffect(() => {
+    if (confirmedPending && !isSignup) {
+      setSuccess('Email confirmed. Sign in with your password.');
+    }
+  }, [confirmedPending, isSignup]);
+
   if (!loading && user) {
     return <Navigate to={redirectTo} replace />;
   }
 
-  const handleMagicLink = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     setSubmitting(true);
 
-    const { error: err, message } = await sendMagicLink(email, {
-      signup: isSignup,
-      displayName: isSignup ? displayName : undefined,
-    });
-    setSubmitting(false);
+    if (isSignup) {
+      const { error: err, needsEmailConfirmation, hasSession } = await signUp(
+        email,
+        password,
+        displayName,
+      );
+      setSubmitting(false);
+      if (err) {
+        setError(err);
+        return;
+      }
+      if (needsEmailConfirmation) {
+        setSuccess(
+          'Check your email and click the confirmation link. Then return here to sign in.',
+        );
+        return;
+      }
+      if (hasSession) {
+        return;
+      }
+      setSuccess('Account created. You can sign in now.');
+      return;
+    }
 
+    const { error: err } = await signIn(email, password);
+    setSubmitting(false);
     if (err) {
       setError(err);
       return;
     }
-    setSuccess(message ?? 'Check your email for a sign-in link.');
   };
 
   const handleDiscord = async () => {
@@ -84,8 +113,8 @@ export default function AuthPage() {
                   </h1>
                   <p className="mt-2 text-sm text-zinc-500">
                     {isSignup
-                      ? 'We will email you a link to finish creating your account.'
-                      : 'We will email you a secure sign-in link — no password needed.'}
+                      ? 'Create an account with email and password. We will ask you to confirm your email.'
+                      : 'Sign in with the email and password you used when you signed up.'}
                   </p>
                 </div>
 
@@ -101,7 +130,7 @@ export default function AuthPage() {
 
                 <div className="auth-divider my-6">or use email</div>
 
-                <form onSubmit={handleMagicLink} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-4">
                   {isSignup && (
                     <label className="auth-field">
                       <span className="auth-field__label">Display name</span>
@@ -136,6 +165,24 @@ export default function AuthPage() {
                     </div>
                   </label>
 
+                  <label className="auth-field">
+                    <span className="auth-field__label">Password</span>
+                    <div className="auth-field__input-wrap">
+                      <Icons.Lock size={16} className="auth-field__icon" />
+                      <input
+                        className="input auth-field__input"
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
+                        autoComplete={isSignup ? 'new-password' : 'current-password'}
+                        minLength={8}
+                        maxLength={128}
+                      />
+                    </div>
+                  </label>
+
                   {error && <p className="auth-message auth-message--error">{error}</p>}
                   {success && <p className="auth-message auth-message--success">{success}</p>}
 
@@ -145,10 +192,12 @@ export default function AuthPage() {
                     disabled={submitting || discordLoading}
                   >
                     {submitting
-                      ? 'Sending link…'
+                      ? isSignup
+                        ? 'Creating account…'
+                        : 'Signing in…'
                       : isSignup
-                        ? 'Email me a sign-up link'
-                        : 'Email me a sign-in link'}
+                        ? 'Create account'
+                        : 'Sign in'}
                   </button>
                 </form>
 

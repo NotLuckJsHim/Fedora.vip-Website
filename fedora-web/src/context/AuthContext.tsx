@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { AuthUser, UserProfile } from '../types/auth';
-import { requestMagicLink } from '../lib/authApi';
+import { mapAuthErrorMessage } from '../lib/authErrors';
 import {
   clearDiscordSession,
   readDiscordSession,
@@ -18,13 +18,21 @@ import {
 } from '../lib/discordAuth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
+  normalizeEmail,
   sanitizeProfilePatch,
   validateAvatarFile,
   validateBio,
   validateDisplayName,
   validateEmail,
+  validatePassword,
   validateUsername,
 } from '../lib/validation';
+
+type SignUpResult = {
+  error: string | null;
+  needsEmailConfirmation?: boolean;
+  hasSession?: boolean;
+};
 
 type AuthContextValue = {
   configured: boolean;
@@ -33,10 +41,8 @@ type AuthContextValue = {
   user: AuthUser | null;
   profile: UserProfile | null;
   isDiscord: boolean;
-  sendMagicLink: (
-    email: string,
-    options?: { signup?: boolean; displayName?: string },
-  ) => Promise<{ error: string | null; message?: string }>;
+  signUp: (email: string, password: string, displayName?: string) => Promise<SignUpResult>;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signInWithDiscord: (postLoginPath?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -148,22 +154,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void loadProfile(supabaseUser.id).then(setProfile);
   }, [supabaseUser?.id]);
 
-  const sendMagicLink = useCallback(
-    async (email: string, options?: { signup?: boolean; displayName?: string }) => {
+  const signUp = useCallback(
+    async (email: string, password: string, displayName?: string): Promise<SignUpResult> => {
+      if (!supabase) return { error: 'Auth is not configured.' };
+
       const emailErr = validateEmail(email);
       if (emailErr) return { error: emailErr };
-
-      if (options?.displayName) {
-        const nameErr = validateDisplayName(options.displayName);
+      const passErr = validatePassword(password, true);
+      if (passErr) return { error: passErr };
+      if (displayName) {
+        const nameErr = validateDisplayName(displayName);
         if (nameErr) return { error: nameErr };
       }
 
-      const result = await requestMagicLink(email, options);
-      if (result.error) return { error: result.error };
-      return { error: null, message: result.message };
+      const { data, error } = await supabase.auth.signUp({
+        email: normalizeEmail(email),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: displayName?.trim()
+            ? { display_name: displayName.trim().slice(0, 40) }
+            : undefined,
+        },
+      });
+
+      if (error) {
+        return { error: mapAuthErrorMessage(error.message) };
+      }
+
+      return {
+        error: null,
+        hasSession: Boolean(data.session),
+        needsEmailConfirmation: !data.session,
+      };
     },
     [],
   );
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!supabase) return { error: 'Auth is not configured.' };
+
+    const emailErr = validateEmail(email);
+    if (emailErr) return { error: emailErr };
+    const passErr = validatePassword(password);
+    if (passErr) return { error: passErr };
+
+    clearDiscordSession();
+    setDiscordSession(null);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: normalizeEmail(email),
+      password,
+    });
+    return { error: error ? mapAuthErrorMessage(error.message) : null };
+  }, []);
 
   const signInWithDiscord = useCallback(async (postLoginPath = '/dashboard') => {
     if (supabase) {
@@ -257,7 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: authUser,
       profile,
       isDiscord: Boolean(discordSession && !supabaseUser),
-      sendMagicLink,
+      signUp,
+      signIn,
       signInWithDiscord,
       signOut,
       refreshProfile,
@@ -271,7 +316,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       discordSession,
       supabaseUser,
-      sendMagicLink,
+      signUp,
+      signIn,
       signInWithDiscord,
       signOut,
       refreshProfile,

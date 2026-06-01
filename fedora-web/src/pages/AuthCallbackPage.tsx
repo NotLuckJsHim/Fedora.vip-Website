@@ -24,7 +24,7 @@ export default function AuthCallbackPage() {
 
       const code = queryParams.get('code');
       const tokenHash = queryParams.get('token_hash') ?? hashParams.get('token_hash');
-      const type = queryParams.get('type') ?? hashParams.get('type') ?? 'magiclink';
+      const type = queryParams.get('type') ?? hashParams.get('type') ?? 'signup';
 
       try {
         if (code) {
@@ -33,20 +33,26 @@ export default function AuthCallbackPage() {
         } else if (tokenHash) {
           const { error: otpError } = await supabase.auth.verifyOtp({
             token_hash: tokenHash,
-            type: type as 'magiclink' | 'signup' | 'email',
+            type: type as 'signup' | 'email' | 'magiclink',
           });
           if (otpError) throw otpError;
         } else {
           const { data, error: sessionError } = await supabase.auth.getSession();
           if (sessionError) throw sessionError;
           if (!data.session) {
-            throw new Error('Sign-in link is invalid or expired.');
+            throw new Error('Confirmation link is invalid or expired.');
           }
         }
 
         if (cancelled) return;
         window.history.replaceState({}, '', '/auth/callback');
-        navigate('/dashboard', { replace: true });
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData.session) {
+          navigate('/dashboard', { replace: true });
+          return;
+        }
+        navigate('/login', { replace: true, state: { confirmedPending: true } });
       } catch (e) {
         if (cancelled) return;
         setError(e instanceof Error ? e.message : 'Sign-in failed.');
@@ -71,7 +77,7 @@ export default function AuthCallbackPage() {
         ) : (
           <>
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-            <p className="mt-4 text-sm text-zinc-500">Finishing sign-in…</p>
+            <p className="mt-4 text-sm text-zinc-500">Confirming your email…</p>
           </>
         )}
       </div>

@@ -33,25 +33,23 @@ From the repo root you can also run `npm run dev` (same as `fedora-web`).
 | Project URL | `https://ffxftuwgypjecrxsjtjs.supabase.co` |
 | Publishable key | `sb_publishable_…` (see `fedora-web/.env.example`) |
 
-Discord sign-in syncs to `public.users`. Email sign-in uses a **magic link** sent via [Resend](https://resend.com) (Supabase session + `public.profiles`).
+Discord sign-in syncs to `public.users`. Email sign-up uses **email + password**; Supabase sends a **confirmation email** before the user can sign in (`public.profiles`).
 
 1. In Supabase SQL editor, run **`supabase/fedora_shared_db.sql`** (then `supabase/security.sql` if not already applied).
-2. **Authentication → URL configuration** — Site URL + Redirect URLs must include:
+2. **Authentication → Providers** — Enable **Email**, turn on **Confirm email**, and allow sign-ups.
+3. **Authentication → URL configuration** — Site URL + Redirect URLs must include:
    - `https://fedora.vip/auth/callback`
    - `http://localhost:5173/auth/callback` (and `5174` if Vite uses another port)
-3. **Resend** — Create an API key and verify a sending domain (or use `onboarding@resend.dev` for testing to your own inbox only).
-4. Optional overrides in `fedora-web/.env.local` / Cloudflare (defaults are already set in code):
+4. **Authentication → Email templates** — Optional: customize the confirm-signup message. For production deliverability, configure **SMTP** (e.g. Resend) under Project Settings → Auth, not in the Worker.
+5. Optional overrides in `fedora-web/.env.local` / Cloudflare (defaults are already set in code):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-5. **Worker secrets** (Cloudflare or `.dev.vars`):
+6. **Worker secrets** (Cloudflare or `.dev.vars`):
    - `KOMERZA_API_KEY`, `KOMERZA_STORE_ID`
    - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same values as above)
-   - `SUPABASE_SERVICE_ROLE_KEY` (chat + magic-link login — server only, never `VITE_*`)
-   - `RESEND_API_KEY`, `RESEND_FROM` (e.g. `Fedora.vip <auth@fedora.vip>`)
+   - `SUPABASE_SERVICE_ROLE_KEY` (dashboard chat — server only, never `VITE_*`)
    - `SITE_URL` (optional in dev; production: `https://fedora.vip`)
-6. Run **`supabase/community_chat.sql`** for the shared customer chat (members, redemptions, messages).
-
-Email login: `POST /api/auth/magic-link` with `{ "email": "…" }` (optional `"signup": true`, `"displayName"` for sign-up).
+7. Run **`supabase/community_chat.sql`** for the shared customer chat (members, redemptions, messages).
 
 Orders load via `GET /api/orders` (checkout email must match the signed-in account). Dashboard **Chat** uses `GET` / `POST /api/chat/messages`. Local dev: `npx wrangler dev` + `npm run dev`.
 
@@ -60,6 +58,17 @@ Orders load via `GET /api/orders` (checkout email must match the signed-in accou
 `https://fedora.vip/discord-callback` (and `http://localhost:5173/discord-callback` for local dev).
 
 See **[SECURITY.md](./SECURITY.md)** for SQL injection prevention, API rate limits, headers, and secrets handling.
+
+## Projects in use
+
+| Service | Name / ID |
+|--------|-----------|
+| **Site** | [fedora.vip](https://fedora.vip) — repo `SiahFunds/Fedora.vip-Website` |
+| **Supabase** | `ffxftuwgypjecrxsjtjs` → `https://ffxftuwgypjecrxsjtjs.supabase.co` |
+| **Cloudflare Worker** | `fedoravip` (`wrangler.jsonc`) |
+| **Cloudflare Pages** (optional CI) | `fedora-vip-website` (see `.github/workflows/deploy.yml`) |
+
+Email auth is enabled on that Supabase project with **confirm email** required (`mailer_autoconfirm: false`). To sync redirect URLs via API: `SUPABASE_ACCESS_TOKEN=… npm run configure:supabase-auth`.
 
 ## Build
 

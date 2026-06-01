@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "npm run dev --prefix fedora-web",
     "build": "npm ci --prefix fedora-web && npm run build --prefix fedora-web",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "configure:supabase-auth": "node scripts/configure-supabase-auth.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.95.0"
