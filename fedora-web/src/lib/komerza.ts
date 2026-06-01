@@ -12,6 +12,8 @@ export interface KomerzaOpenOptions {
   items: KomerzaCheckoutItem[];
   theme?: 'dark' | 'light';
   returnUrl?: string;
+  /** Prefills email in Komerza so customers don't type it twice */
+  email?: string;
 }
 
 export interface KomerzaOpenResult {
@@ -85,6 +87,7 @@ export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
     items: options.items,
     theme: options.theme ?? 'dark',
     returnUrl: options.returnUrl ?? returnUrl,
+    ...(options.email?.trim() ? { email: options.email.trim() } : {}),
   });
 }
 

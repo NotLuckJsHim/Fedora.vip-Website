@@ -212,6 +212,7 @@ export default function CheckoutPage() {
       const result = await openKomerzaCheckout({
         items: komerzaItems,
         theme: 'dark',
+        email: mail,
         returnUrl: `${window.location.origin}/dashboard`,
       });
 
@@ -273,7 +274,8 @@ export default function CheckoutPage() {
                   Email address
                 </p>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Your license key and receipt are sent here after payment.
+                  Your license key and receipt are sent here. We pass this to Komerza so you
+                  won&apos;t need to enter it again at payment.
                 </p>
                 <input
                   type="email"
