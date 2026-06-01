@@ -10,6 +10,16 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 import type { UserProfile } from '../types/auth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  normalizeEmail,
+  sanitizeProfilePatch,
+  validateAvatarFile,
+  validateBio,
+  validateDisplayName,
+  validateEmail,
+  validatePassword,
+  validateUsername,
+} from '../lib/validation';
 
 type AuthContextValue = {
   configured: boolean;
@@ -92,11 +102,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(
     async (email: string, password: string, displayName?: string) => {
       if (!supabase) return { error: 'Auth is not configured.' };
+
+      const emailErr = validateEmail(email);
+      if (emailErr) return { error: emailErr };
+      const passErr = validatePassword(password, true);
+      if (passErr) return { error: passErr };
+      if (displayName) {
+        const nameErr = validateDisplayName(displayName);
+        if (nameErr) return { error: nameErr };
+      }
+
       const { error } = await supabase.auth.signUp({
-        email,
+        email: normalizeEmail(email),
         password,
         options: {
-          data: displayName ? { display_name: displayName } : undefined,
+          data: displayName?.trim()
+            ? { display_name: displayName.trim().slice(0, 40) }
+            : undefined,
         },
       });
       return { error: error?.message ?? null };
@@ -106,7 +128,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!supabase) return { error: 'Auth is not configured.' };
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    const emailErr = validateEmail(email);
+    if (emailErr) return { error: emailErr };
+    const passErr = validatePassword(password);
+    if (passErr) return { error: passErr };
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: normalizeEmail(email),
+      password,
+    });
     return { error: error?.message ?? null };
   }, []);
 
@@ -120,9 +151,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (patch: Partial<Pick<UserProfile, 'display_name' | 'username' | 'bio'>>) => {
       if (!supabase || !user) return { error: 'Not signed in.' };
 
+      const sanitized = sanitizeProfilePatch(patch);
+      if (sanitized.display_name) {
+        const err = validateDisplayName(sanitized.display_name);
+        if (err) return { error: err };
+      }
+      if (sanitized.username) {
+        const err = validateUsername(sanitized.username);
+        if (err) return { error: err };
+      }
+      if (sanitized.bio) {
+        const err = validateBio(sanitized.bio);
+        if (err) return { error: err };
+      }
+
       const { error } = await supabase
         .from('profiles')
-        .update({ ...patch, updated_at: new Date().toISOString() })
+        .update({ ...sanitized, updated_at: new Date().toISOString() })
         .eq('id', user.id);
 
       if (error) return { error: error.message };
@@ -135,11 +180,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const uploadAvatar = useCallback(
     async (file: File) => {
       if (!supabase || !user) return { error: 'Not signed in.' };
-      if (!file.type.startsWith('image/')) return { error: 'Please upload an image file.' };
-      if (file.size > 2 * 1024 * 1024) return { error: 'Image must be under 2 MB.' };
+
+      const fileErr = validateAvatarFile(file);
+      if (fileErr) return { error: fileErr };
 
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const path = `${user.id}/avatar.${ext}`;
+      const safeExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? ext : 'jpg';
+      const path = `${user.id}/avatar.${safeExt === 'jpeg' ? 'jpg' : safeExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')

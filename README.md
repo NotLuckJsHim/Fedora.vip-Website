@@ -42,6 +42,10 @@ From the repo root you can also run `npm run dev` (same as `fedora-web`).
 
 Orders are loaded server-side via `GET /api/orders` (email must match checkout). Local dev: run `npx wrangler dev` in repo root while Vite runs, or deploy to Cloudflare.
 
+After `schema.sql`, run `supabase/security.sql` for DB constraints and tighter storage rules.
+
+See **[SECURITY.md](./SECURITY.md)** for SQL injection prevention, API rate limits, headers, and secrets handling.
+
 ## Build
 
 ```bash

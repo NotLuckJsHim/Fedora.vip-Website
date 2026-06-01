@@ -100,6 +100,7 @@ export default function DashboardProfile() {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Your name"
+              maxLength={40}
             />
           </label>
 
@@ -110,6 +111,9 @@ export default function DashboardProfile() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="fedora_player"
+              maxLength={24}
+              pattern="[a-zA-Z0-9_]{3,24}"
+              title="3–24 characters: letters, numbers, underscore"
             />
           </label>
 

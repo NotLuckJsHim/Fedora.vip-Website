@@ -3,3 +3,7 @@ KOMERZA_API_KEY=
 KOMERZA_STORE_ID=966adc2e-6747-46f9-aeaf-8ce5759c5ba8
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_ANON_KEY=
+
+# Optional: enable Worker rate limits (see SECURITY.md)
+# Create with: npx wrangler kv namespace create RATE_LIMIT
+# Then add kv_namespaces binding RATE_LIMIT in wrangler.jsonc

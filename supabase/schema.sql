@@ -7,7 +7,26 @@ create table if not exists public.profiles (
   display_name text,
   avatar_url text,
   bio text,
-  updated_at timestamptz default now()
+  updated_at timestamptz default now(),
+  constraint profiles_username_format check (
+    username is null
+    or username ~ '^[a-zA-Z0-9_]{3,24}$'
+  ),
+  constraint profiles_display_name_len check (
+    display_name is null
+    or char_length(display_name) between 1 and 40
+  ),
+  constraint profiles_bio_len check (
+    bio is null
+    or char_length(bio) <= 160
+  ),
+  constraint profiles_avatar_https check (
+    avatar_url is null
+    or (
+      avatar_url ~ '^https://'
+      and char_length(avatar_url) <= 512
+    )
+  )
 );
 
 alter table public.profiles enable row level security;
@@ -22,7 +41,8 @@ create policy "Users can insert own profile"
 
 create policy "Users can update own profile"
   on public.profiles for update
-  using (auth.uid() = id);
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
 
 create or replace function public.handle_new_user ()
 returns trigger
@@ -60,6 +80,7 @@ create policy "Users can upload own avatar"
   with check (
     bucket_id = 'avatars'
     and (storage.foldername (name))[1] = auth.uid()::text
+    and lower(storage.extension (name)) in ('png', 'jpg', 'jpeg', 'webp', 'gif')
   );
 
 create policy "Users can update own avatar"
@@ -67,6 +88,11 @@ create policy "Users can update own avatar"
   using (
     bucket_id = 'avatars'
     and (storage.foldername (name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername (name))[1] = auth.uid()::text
+    and lower(storage.extension (name)) in ('png', 'jpg', 'jpeg', 'webp', 'gif')
   );
 
 create policy "Users can delete own avatar"

@@ -96,6 +96,7 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
                           onChange={(e) => setDisplayName(e.target.value)}
                           placeholder="FedoraUser"
                           autoComplete="name"
+                          maxLength={40}
                         />
                       </div>
                     </label>
@@ -113,6 +114,7 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@email.com"
                         autoComplete="email"
+                        maxLength={254}
                       />
                     </div>
                   </label>
@@ -125,7 +127,8 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
                         className="input auth-field__input"
                         type="password"
                         required
-                        minLength={6}
+                        minLength={8}
+                        maxLength={128}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
