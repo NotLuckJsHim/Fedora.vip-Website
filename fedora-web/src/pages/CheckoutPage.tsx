@@ -15,7 +15,6 @@ import {
 import { getProduct, type Product, type ProductId } from '../types';
 
 const ids: ProductId[] = ['script-hub', 'external', 'bundle'];
-const CHECKOUT_EMAIL_KEY = 'fedora_checkout_email';
 
 function CartOrderSummary() {
   const lines = useCartLinesWithProducts();
@@ -134,14 +133,6 @@ export default function CheckoutPage() {
       ? singleProduct.price
       : 0;
 
-  const [email, setEmail] = useState(() => {
-    try {
-      return sessionStorage.getItem(CHECKOUT_EMAIL_KEY) ?? '';
-    } catch {
-      return '';
-    }
-  });
-
   useEffect(() => {
     clearKomerzaCheckoutArtifacts();
   }, []);
@@ -193,12 +184,7 @@ export default function CheckoutPage() {
 
   async function handleCheckout(e: FormEvent) {
     e.preventDefault();
-    const mail = email.trim();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setError('Enter a valid email — your key will be sent there.');
-      return;
-    }
     if (!agreed) {
       setError('Please agree to the terms before continuing.');
       return;
@@ -216,21 +202,18 @@ export default function CheckoutPage() {
     setLoading(true);
 
     try {
-      sessionStorage.setItem(CHECKOUT_EMAIL_KEY, mail);
+      if (isCartMode) {
+        cart.clearCart();
+      }
+
       const result = await openKomerzaCheckout({
         items: komerzaItems,
         theme: 'dark',
-        email: mail,
         returnUrl: `${window.location.origin}/dashboard`,
       });
 
       if (result && 'success' in result && result.success === false) {
         setError(result.message ?? 'Checkout could not be started.');
-        return;
-      }
-
-      if (isCartMode) {
-        cart.clearCart();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open Komerza checkout.');
@@ -276,28 +259,13 @@ export default function CheckoutPage() {
 
           <div className="mt-8 grid gap-6 lg:grid-cols-5">
             <form onSubmit={handleCheckout} className="card space-y-6 p-5 sm:p-6 lg:col-span-3">
-              <div>
-                <p className="section-label">
-                  <Icons.Message size={14} className="text-brand" />
-                  Email address
+              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 text-sm leading-relaxed text-zinc-400">
+                <p className="font-medium text-zinc-200">Secure Komerza payment</p>
+                <p className="mt-2 text-xs text-zinc-500">
+                  {komerzaItems.length === 1
+                    ? 'You’ll continue on Komerza’s checkout page to enter your email, apply a coupon if you have one, and pay.'
+                    : 'A payment window will open. Enter your email and coupon code there only — not on this page.'}
                 </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Your license key and receipt are sent here. We pass this to Komerza so you
-                  won&apos;t need to enter it again at payment.
-                </p>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setError('');
-                  }}
-                  placeholder="you@email.com"
-                  className="input mt-3"
-                  autoComplete="email"
-                  required
-                  disabled={loading}
-                />
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 text-xs text-zinc-500">
@@ -339,15 +307,10 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <Icons.Shield size={18} />
-                    Pay ${total.toFixed(2)} with Komerza
+                    {komerzaItems.length === 1 ? 'Continue to payment' : `Pay $${total.toFixed(2)} with Komerza`}
                   </>
                 )}
               </button>
-
-              <p className="text-center text-[11px] leading-relaxed text-zinc-600">
-                Have a coupon? Enter it in the Komerza payment window after you click pay
-                — not on this page.
-              </p>
 
               <div className="flex flex-wrap items-center justify-center gap-4 border-t border-white/[0.06] pt-4 text-[11px] text-zinc-600">
                 <span className="inline-flex items-center gap-1.5">

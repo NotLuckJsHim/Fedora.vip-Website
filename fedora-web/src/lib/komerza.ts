@@ -12,8 +12,6 @@ export interface KomerzaOpenOptions {
   items: KomerzaCheckoutItem[];
   theme?: 'dark' | 'light';
   returnUrl?: string;
-  /** Prefills email in Komerza so customers don't type it twice */
-  email?: string;
 }
 
 export interface KomerzaOpenResult {
@@ -22,7 +20,9 @@ export interface KomerzaOpenResult {
 }
 
 interface KomerzaSdk {
-  open(options: KomerzaOpenOptions): Promise<KomerzaOpenResult | void>;
+  init?: (options?: { nonce?: string }) => void;
+  open(options: KomerzaOpenOptions & { email?: string; couponCode?: string }): Promise<KomerzaOpenResult | void>;
+  close?: () => void;
 }
 
 declare global {
@@ -74,27 +74,7 @@ export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
   return window.__fedoraKomerzaLoader;
 }
 
-export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
-  const sdk = await loadKomerzaEmbed();
-
-  // Drop URL/session coupon crumbs so Komerza doesn't open with a stuck invalid code.
-  clearKomerzaCheckoutArtifacts();
-
-  // Only pass what we need. No couponCode / affiliateCode — customers apply coupons
-  // inside the Komerza embed only.
-  return sdk.open({
-    items: options.items,
-    theme: options.theme ?? 'dark',
-    returnUrl: options.returnUrl ?? `${window.location.origin}/dashboard`,
-    ...(options.email?.trim() ? { email: options.email.trim() } : {}),
-  });
-}
-
-export function isKomerzaConfigured(productId: string, variantId: string) {
-  return Boolean(productId?.trim() && variantId?.trim());
-}
-
-/** Komerza reads coupon/affiliate from the page URL — stale values block checkout until cleared. */
+/** Komerza reads coupon/affiliate from URL and cookies — causes stuck invalid coupon in embed. */
 const CHECKOUT_QUERY_KEYS = [
   'coupon',
   'couponCode',
@@ -133,11 +113,66 @@ export function clearKomerzaCheckoutArtifacts() {
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const key = sessionStorage.key(i);
-      if (key && /coupon|promo|discount|affiliate|komerza/i.test(key)) {
+      if (key && /coupon|promo|discount|affiliate|komerza|kmrza/i.test(key)) {
         sessionStorage.removeItem(key);
       }
     }
   } catch {
     /* ignore */
   }
+
+  try {
+    const expires = 'Thu, 01 Jan 1970 00:00:00 GMT';
+    for (const part of document.cookie.split(';')) {
+      const name = part.split('=')[0]?.trim();
+      if (!name || !/kmrza|komerza/i.test(name)) continue;
+      document.cookie = `${name}=; expires=${expires}; path=/`;
+      document.cookie = `${name}=; expires=${expires}; path=/; domain=${window.location.hostname}`;
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Hosted checkout page — avoids embed coupon-field bug (single item). */
+export function buildHostedCheckoutUrl(
+  item: KomerzaCheckoutItem,
+  options?: { returnUrl?: string },
+) {
+  const qty = item.quantity ?? 1;
+  const url = new URL(
+    `https://checkout.komerza.com/product/${item.productId}/${item.variantId}`,
+  );
+  url.searchParams.set('qty', String(qty));
+  if (options?.returnUrl) {
+    url.searchParams.set('returnUrl', options.returnUrl);
+  }
+  return url.toString();
+}
+
+export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
+  clearKomerzaCheckoutArtifacts();
+
+  const returnUrl = options.returnUrl ?? `${window.location.origin}/dashboard`;
+  const theme = options.theme ?? 'dark';
+
+  // Single product: full-page Komerza checkout (no broken embed coupon field).
+  if (options.items.length === 1) {
+    window.location.assign(buildHostedCheckoutUrl(options.items[0], { returnUrl }));
+    return;
+  }
+
+  const sdk = await loadKomerzaEmbed();
+  sdk.init?.();
+
+  // Multi-item cart: embed modal. Do not pass email or couponCode.
+  return sdk.open({
+    items: options.items,
+    theme,
+    returnUrl,
+  });
+}
+
+export function isKomerzaConfigured(productId: string, variantId: string) {
+  return Boolean(productId?.trim() && variantId?.trim());
 }
