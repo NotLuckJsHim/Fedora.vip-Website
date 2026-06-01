@@ -28,21 +28,26 @@ From the repo root you can also run `npm run dev` (same as `fedora-web`).
 
 ### Customer dashboard (login, orders, profile)
 
-1. Create a [Supabase](https://supabase.com) project.
-2. Run `supabase/schema.sql` in the SQL editor.
-3. Set **Authentication → URL configuration** site URL to `https://fedora.vip` (and `http://localhost:5173` for dev).
-4. Add to `fedora-web/.env.local` and Cloudflare **Variables**:
+Fedora shares the **same Supabase project as Unique Services**:
+
+| Setting | Value |
+|--------|--------|
+| Project URL | `https://ffxftuwgypjecrxsjtjs.supabase.co` |
+| Publishable key | Same as Unique (`sb_publishable_…` in Unique’s `discord-callback.html`) |
+
+Unique uses `public.users` (Discord IDs). Fedora uses **Supabase Auth** + `public.profiles` (email accounts). They do not conflict.
+
+1. In Supabase SQL editor, run **`supabase/fedora_on_unique.sql`** (then `supabase/security.sql` if not already applied).
+2. **Authentication → Providers**: enable Email for Fedora sign-up/login.
+3. **Authentication → URL configuration**: add `https://fedora.vip` and `http://localhost:5173` as site / redirect URLs.
+4. Optional overrides in `fedora-web/.env.local` / Cloudflare (defaults are already set in code):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-5. Add **Worker secrets** (Cloudflare dashboard or `.dev.vars` for `wrangler dev`):
-   - `KOMERZA_API_KEY`
-   - `KOMERZA_STORE_ID`
-   - `SUPABASE_URL` (same as VITE_SUPABASE_URL)
-   - `SUPABASE_ANON_KEY` (same as VITE_SUPABASE_ANON_KEY)
+5. **Worker secrets** (Cloudflare or `.dev.vars`):
+   - `KOMERZA_API_KEY`, `KOMERZA_STORE_ID`
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same values as above)
 
-Orders are loaded server-side via `GET /api/orders` (email must match checkout). Local dev: run `npx wrangler dev` in repo root while Vite runs, or deploy to Cloudflare.
-
-After `schema.sql`, run `supabase/security.sql` for DB constraints and tighter storage rules.
+Orders load via `GET /api/orders` (checkout email must match the signed-in account). Local dev: `npx wrangler dev` + `npm run dev`.
 
 See **[SECURITY.md](./SECURITY.md)** for SQL injection prevention, API rate limits, headers, and secrets handling.
 

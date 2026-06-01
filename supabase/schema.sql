@@ -1,4 +1,4 @@
--- Run in Supabase SQL Editor after creating a project.
+-- Standalone Supabase project only. If you share Unique's project, use fedora_on_unique.sql instead.
 -- Dashboard auth, profiles, and avatar storage for Fedora.vip
 
 create table if not exists public.profiles (
