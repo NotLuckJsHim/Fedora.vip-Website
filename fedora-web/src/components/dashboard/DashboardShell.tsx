@@ -1,0 +1,68 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Icons } from '../Icons';
+import { useAuth } from '../../context/AuthContext';
+
+const nav = [
+  { to: '/dashboard', label: 'Overview', icon: Icons.Home, end: true },
+  { to: '/dashboard/orders', label: 'Orders', icon: Icons.Package },
+  { to: '/dashboard/licenses', label: 'Licenses', icon: Icons.Key },
+  { to: '/dashboard/profile', label: 'Profile', icon: Icons.User },
+];
+
+function navLinkClass({ isActive }: { isActive: boolean }) {
+  return `dash-nav__link ${isActive ? 'dash-nav__link--active' : ''}`;
+}
+
+export function DashboardShell() {
+  const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const displayName = profile?.display_name ?? user?.email?.split('@')[0] ?? 'User';
+  const avatar = profile?.avatar_url;
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login');
+  };
+
+  return (
+    <div className="dash-layout">
+      <aside className="dash-sidebar card">
+        <div className="dash-sidebar__user">
+          <div className="dash-sidebar__avatar">
+            {avatar ? (
+              <img src={avatar} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span>{displayName.charAt(0).toUpperCase()}</span>
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-display text-sm font-semibold text-zinc-100">{displayName}</p>
+            <p className="truncate text-xs text-zinc-500">{user?.email}</p>
+          </div>
+        </div>
+
+        <nav className="dash-nav">
+          {nav.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
+                <Icon size={16} />
+                {item.label}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <button type="button" onClick={handleSignOut} className="dash-nav__logout">
+          <Icons.LogOut size={16} />
+          Sign out
+        </button>
+      </aside>
+
+      <div className="dash-main">
+        <Outlet />
+      </div>
+    </div>
+  );
+}

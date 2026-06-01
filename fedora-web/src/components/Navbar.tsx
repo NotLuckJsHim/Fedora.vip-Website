@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Icons } from './Icons';
 import { FedoraLogo } from './FedoraLogo';
 import { NavbarOnlineCount } from './NavbarOnlineCount';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { DISCORD_URL } from '../lib/config';
 
@@ -73,12 +74,16 @@ function NavbarActions({
   onMenuToggle,
   menuOpen,
   showMenuButton,
+  dashboardTo,
+  avatarUrl,
 }: {
   itemCount: number;
   openCart: () => void;
   onMenuToggle?: () => void;
   menuOpen?: boolean;
   showMenuButton?: boolean;
+  dashboardTo: string;
+  avatarUrl?: string | null;
 }) {
   return (
     <>
@@ -111,10 +116,18 @@ function NavbarActions({
       >
         <Icons.Message size={16} />
       </a>
-      <Link to="/dashboard" className="btn-primary inline-flex shrink-0 py-2 text-[13px]">
-        <Icons.ArrowRight size={16} />
-        <span className="hidden sm:inline">Dashboard</span>
-        <span className="sm:hidden">Dash</span>
+      <Link to={dashboardTo} className="btn-primary inline-flex shrink-0 items-center gap-1.5 py-2 text-[13px]">
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            alt=""
+            className="h-5 w-5 rounded-full border border-white/20 object-cover"
+          />
+        ) : (
+          <Icons.User size={16} />
+        )}
+        <span className="hidden sm:inline">{dashboardTo === '/dashboard' ? 'Dashboard' : 'Sign in'}</span>
+        <span className="sm:hidden">{dashboardTo === '/dashboard' ? 'Dash' : 'Login'}</span>
       </Link>
       {showMenuButton && (
         <button
@@ -135,6 +148,9 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
   const { itemCount, openCart } = useCart();
+  const { user, profile } = useAuth();
+  const dashboardTo = user ? '/dashboard' : '/login';
+  const avatarUrl = profile?.avatar_url;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -166,6 +182,8 @@ export default function Navbar() {
               showMenuButton
               menuOpen={open}
               onMenuToggle={() => setOpen(!open)}
+              dashboardTo={dashboardTo}
+              avatarUrl={avatarUrl}
             />
           </div>
         </div>
@@ -188,7 +206,12 @@ export default function Navbar() {
           </nav>
 
           <div className="relative z-10 col-start-3 flex items-center justify-end gap-1.5 lg:gap-2">
-            <NavbarActions itemCount={itemCount} openCart={openCart} />
+            <NavbarActions
+              itemCount={itemCount}
+              openCart={openCart}
+              dashboardTo={dashboardTo}
+              avatarUrl={avatarUrl}
+            />
           </div>
         </div>
       </div>

@@ -4,14 +4,21 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { SiteBackground } from './components/ui/PageShell';
+import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { DashboardShell } from './components/dashboard/DashboardShell';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const StorePage = lazy(() => import('./pages/StorePage'));
 const StatusPage = lazy(() => import('./pages/StatusPage'));
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
-const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const DashboardGate = lazy(() => import('./pages/DashboardPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const DashboardOverview = lazy(() => import('./pages/dashboard/DashboardOverview'));
+const DashboardOrders = lazy(() => import('./pages/dashboard/DashboardOrders'));
+const DashboardLicenses = lazy(() => import('./pages/dashboard/DashboardLicenses'));
+const DashboardProfile = lazy(() => import('./pages/dashboard/DashboardProfile'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -26,29 +33,40 @@ function PageLoading() {
 
 export default function App() {
   return (
-    <CartProvider>
-      <SiteBackground />
-      <div className="relative z-[1]">
-        <Navbar />
-        <CartDrawer />
-        <main>
-          <Suspense fallback={<PageLoading />}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/store" element={<StorePage />} />
-              <Route path="/product/:productId" element={<ProductPage />} />
-              <Route path="/status" element={<StatusPage />} />
-              <Route path="/reviews" element={<ReviewsPage />} />
-              <Route path="/faq" element={<FaqPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/checkout/:productId" element={<CheckoutPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </main>
-        <Footer />
-      </div>
-    </CartProvider>
+    <AuthProvider>
+      <CartProvider>
+        <SiteBackground />
+        <div className="relative z-[1]">
+          <Navbar />
+          <CartDrawer />
+          <main>
+            <Suspense fallback={<PageLoading />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/store" element={<StorePage />} />
+                <Route path="/product/:productId" element={<ProductPage />} />
+                <Route path="/status" element={<StatusPage />} />
+                <Route path="/reviews" element={<ReviewsPage />} />
+                <Route path="/faq" element={<FaqPage />} />
+                <Route path="/login" element={<AuthPage />} />
+                <Route path="/signup" element={<AuthPage initialMode="signup" />} />
+                <Route path="/dashboard" element={<DashboardGate />}>
+                  <Route element={<DashboardShell />}>
+                    <Route index element={<DashboardOverview />} />
+                    <Route path="orders" element={<DashboardOrders />} />
+                    <Route path="licenses" element={<DashboardLicenses />} />
+                    <Route path="profile" element={<DashboardProfile />} />
+                  </Route>
+                </Route>
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/checkout/:productId" element={<CheckoutPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
+          </main>
+          <Footer />
+        </div>
+      </CartProvider>
+    </AuthProvider>
   );
 }

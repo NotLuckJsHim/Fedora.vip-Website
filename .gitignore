@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+.dev.vars
 .DS_Store
 .vscode/*
 !.vscode/extensions.json

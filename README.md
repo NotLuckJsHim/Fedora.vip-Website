@@ -26,6 +26,22 @@ From the repo root you can also run `npm run dev` (same as `fedora-web`).
 
 - List products (local): `npm run komerza:list` (requires `KOMERZA_API_KEY` in `.env.local`)
 
+### Customer dashboard (login, orders, profile)
+
+1. Create a [Supabase](https://supabase.com) project.
+2. Run `supabase/schema.sql` in the SQL editor.
+3. Set **Authentication → URL configuration** site URL to `https://fedora.vip` (and `http://localhost:5173` for dev).
+4. Add to `fedora-web/.env.local` and Cloudflare **Variables**:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. Add **Worker secrets** (Cloudflare dashboard or `.dev.vars` for `wrangler dev`):
+   - `KOMERZA_API_KEY`
+   - `KOMERZA_STORE_ID`
+   - `SUPABASE_URL` (same as VITE_SUPABASE_URL)
+   - `SUPABASE_ANON_KEY` (same as VITE_SUPABASE_ANON_KEY)
+
+Orders are loaded server-side via `GET /api/orders` (email must match checkout). Local dev: run `npx wrangler dev` in repo root while Vite runs, or deploy to Cloudflare.
+
 ## Build
 
 ```bash
