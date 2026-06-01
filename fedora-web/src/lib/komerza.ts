@@ -76,17 +76,13 @@ export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
 
 export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
   const sdk = await loadKomerzaEmbed();
-  let returnUrl = window.location.href;
-  try {
-    if (window.top?.location) returnUrl = window.top.location.href;
-  } catch {
-    /* cross-origin */
-  }
 
+  // Only pass what we need. No couponCode / affiliateCode — customers apply coupons
+  // inside the Komerza embed (or via Komerza’s own URL/cookie tracking).
   return sdk.open({
     items: options.items,
     theme: options.theme ?? 'dark',
-    returnUrl: options.returnUrl ?? returnUrl,
+    returnUrl: options.returnUrl ?? `${window.location.origin}/dashboard`,
     ...(options.email?.trim() ? { email: options.email.trim() } : {}),
   });
 }
