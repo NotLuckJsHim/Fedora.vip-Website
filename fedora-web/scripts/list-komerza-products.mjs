@@ -1,6 +1,6 @@
 /**
  * Lists Komerza products/variants (uses KOMERZA_API_KEY from .env.local).
- * Run: node scripts/list-komerza-products.mjs
+ * Run: npm run komerza:list
  */
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -55,24 +55,53 @@ async function getJson(url) {
   return body;
 }
 
-const storeId =
-  process.env.KOMERZA_STORE_ID?.trim() ||
-  'c4690873-3b33-45e4-9ca6-5163b4b45324';
-
-const urls = [
-  'https://api.komerza.com/user/stores',
-  'https://api.komerza.com/stores',
-  `https://api.komerza.com/stores/${storeId}`,
-  `https://api.komerza.com/stores/${storeId}/products`,
-  `https://api.komerza.com/stores/${storeId}/products?limit=50`,
-];
-
-for (const url of urls) {
-  try {
-    console.log('\n---', url, '---\n');
-    const data = await getJson(url);
-    console.log(JSON.stringify(data, null, 2));
-  } catch (e) {
-    console.error(String(e.message || e).split('\n')[0]);
+async function resolveStoreId() {
+  if (process.env.KOMERZA_STORE_ID?.trim()) {
+    return process.env.KOMERZA_STORE_ID.trim();
   }
+  const user = await getJson('https://api.komerza.com/user');
+  const stores = user?.data?.stores ?? [];
+  if (!stores.length) {
+    throw new Error('No stores on this account. Create a store in the Komerza dashboard first.');
+  }
+  const store = stores.find((s) => s.url === 'fedoravip') ?? stores[0];
+  console.log(`Store: ${store.name} (${store.id})`);
+  return store.id;
+}
+
+const storeId = await resolveStoreId();
+const { data: products } = await getJson(
+  `https://api.komerza.com/stores/${storeId}/products/all`,
+);
+
+console.log('\n--- Products (for .env / checkout) ---\n');
+
+for (const p of products ?? []) {
+  console.log(`\n${p.name}`);
+  console.log(`  productId: ${p.id}`);
+  for (const v of p.variants ?? []) {
+    console.log(`  variant "${v.name}": ${v.id} ($${v.cost})`);
+  }
+}
+
+const hub = products?.find((p) => /hub/i.test(p.name));
+const external = products?.find((p) => /external/i.test(p.name));
+const bundle = products?.find((p) => /bundle/i.test(p.name));
+
+if (hub?.variants?.[0]) {
+  console.log('\n# Suggested env for Script Hub:');
+  console.log(`VITE_KOMERZA_SCRIPT_HUB_PRODUCT_ID=${hub.id}`);
+  console.log(`VITE_KOMERZA_SCRIPT_HUB_VARIANT_ID=${hub.variants[0].id}`);
+}
+if (external?.variants?.[0]) {
+  console.log('\n# Suggested env for External:');
+  console.log(`VITE_KOMERZA_EXTERNAL_PRODUCT_ID=${external.id}`);
+  console.log(`VITE_KOMERZA_EXTERNAL_VARIANT_ID=${external.variants[0].id}`);
+}
+if (bundle?.variants?.[0]) {
+  console.log('\n# Suggested env for Bundle:');
+  console.log(`VITE_KOMERZA_BUNDLE_PRODUCT_ID=${bundle.id}`);
+  console.log(`VITE_KOMERZA_BUNDLE_VARIANT_ID=${bundle.variants[0].id}`);
+} else {
+  console.log('\n# No Bundle product in Komerza yet — create one in the dashboard.');
 }
