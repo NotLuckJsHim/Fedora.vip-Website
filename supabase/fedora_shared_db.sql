@@ -1,5 +1,5 @@
--- Fedora.vip tables on the SHARED Supabase project used by Unique Services.
--- Does NOT modify public.users (Unique Discord customers).
+-- Fedora.vip dashboard schema for the shared Supabase project.
+-- Adds public.profiles and avatars storage; does not modify public.users.
 -- Safe to run on: https://ffxftuwgypjecrxsjtjs.supabase.co
 
 create table if not exists public.profiles (

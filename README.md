@@ -28,16 +28,14 @@ From the repo root you can also run `npm run dev` (same as `fedora-web`).
 
 ### Customer dashboard (login, orders, profile)
 
-Fedora shares the **same Supabase project as Unique Services**:
-
 | Setting | Value |
 |--------|--------|
 | Project URL | `https://ffxftuwgypjecrxsjtjs.supabase.co` |
-| Publishable key | Same as Unique (`sb_publishable_…` in Unique’s `discord-callback.html`) |
+| Publishable key | `sb_publishable_…` (see `fedora-web/.env.example`) |
 
-Unique uses `public.users` (Discord IDs). Fedora uses **Supabase Auth** + `public.profiles` (email accounts). They do not conflict.
+Discord sign-in syncs to `public.users`. Email accounts use **Supabase Auth** + `public.profiles`.
 
-1. In Supabase SQL editor, run **`supabase/fedora_on_unique.sql`** (then `supabase/security.sql` if not already applied).
+1. In Supabase SQL editor, run **`supabase/fedora_shared_db.sql`** (then `supabase/security.sql` if not already applied).
 2. **Authentication → Providers**: enable Email for Fedora sign-up/login.
 3. **Authentication → URL configuration**: add `https://fedora.vip` and `http://localhost:5173` as site / redirect URLs.
 4. Optional overrides in `fedora-web/.env.local` / Cloudflare (defaults are already set in code):
@@ -49,7 +47,7 @@ Unique uses `public.users` (Discord IDs). Fedora uses **Supabase Auth** + `publi
 
 Orders load via `GET /api/orders` (checkout email must match the signed-in account). Local dev: `npx wrangler dev` + `npm run dev`.
 
-**Discord sign-up (recommended)** — same OAuth app as Unique. In the [Discord Developer Portal](https://discord.com/developers/applications), add redirect URL:
+**Discord sign-up (recommended)** — In the [Discord Developer Portal](https://discord.com/developers/applications), add redirect URL:
 
 `https://fedora.vip/discord-callback` (and `http://localhost:5173/discord-callback` for local dev).
 

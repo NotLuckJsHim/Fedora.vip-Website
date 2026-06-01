@@ -1,4 +1,4 @@
--- Standalone Supabase project only. If you share Unique's project, use fedora_on_unique.sql instead.
+-- Standalone Supabase project only. For the shared production project, use fedora_shared_db.sql instead.
 -- Dashboard auth, profiles, and avatar storage for Fedora.vip
 
 create table if not exists public.profiles (

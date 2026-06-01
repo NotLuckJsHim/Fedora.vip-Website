@@ -98,7 +98,7 @@ export default function AuthPage() {
                   </h1>
                   <p className="mt-2 text-sm text-zinc-500">
                     {isSignup
-                      ? 'Discord is recommended — same login as Unique Services.'
+                      ? 'Discord is the fastest way to create your Fedora.vip account.'
                       : 'Access orders, licenses, and your profile.'}
                   </p>
                 </div>

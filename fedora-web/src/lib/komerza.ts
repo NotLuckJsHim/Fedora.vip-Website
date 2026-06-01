@@ -1,4 +1,4 @@
-/** Komerza embed checkout — matches Unique Reborned cart.js */
+/** Komerza embed checkout */
 
 export const KOMERZA_EMBED_SRC = 'https://checkout.komerza.com/embed/embed.iife.js';
 
@@ -41,7 +41,7 @@ function getSdk(): KomerzaSdk | null {
   return window.Komerza ?? window.KomerzaEmbed ?? null;
 }
 
-/** Same loader pattern as Unique Reborned — defer script, init() after load. */
+/** Defer script load, then init() before open(). */
 export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
   const ready = getSdk();
   if (ready && typeof ready.open === 'function') {
