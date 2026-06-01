@@ -15,6 +15,7 @@ const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
 const DashboardGate = lazy(() => import('./pages/DashboardPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
+const DiscordCallbackPage = lazy(() => import('./pages/DiscordCallbackPage'));
 const DashboardOverview = lazy(() => import('./pages/dashboard/DashboardOverview'));
 const DashboardOrders = lazy(() => import('./pages/dashboard/DashboardOrders'));
 const DashboardLicenses = lazy(() => import('./pages/dashboard/DashboardLicenses'));
@@ -49,7 +50,8 @@ export default function App() {
                 <Route path="/reviews" element={<ReviewsPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/login" element={<AuthPage />} />
-                <Route path="/signup" element={<AuthPage initialMode="signup" />} />
+                <Route path="/signup" element={<AuthPage />} />
+                <Route path="/discord-callback" element={<DiscordCallbackPage />} />
                 <Route path="/dashboard" element={<DashboardGate />}>
                   <Route element={<DashboardShell />}>
                     <Route index element={<DashboardOverview />} />

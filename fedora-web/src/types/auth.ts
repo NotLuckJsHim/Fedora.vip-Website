@@ -1,3 +1,11 @@
+export type AuthUser = {
+  id: string;
+  email: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  provider: 'email' | 'discord';
+};
+
 export type UserProfile = {
   id: string;
   username: string | null;

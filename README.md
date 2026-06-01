@@ -49,6 +49,10 @@ Unique uses `public.users` (Discord IDs). Fedora uses **Supabase Auth** + `publi
 
 Orders load via `GET /api/orders` (checkout email must match the signed-in account). Local dev: `npx wrangler dev` + `npm run dev`.
 
+**Discord sign-up (recommended)** — same OAuth app as Unique. In the [Discord Developer Portal](https://discord.com/developers/applications), add redirect URL:
+
+`https://fedora.vip/discord-callback` (and `http://localhost:5173/discord-callback` for local dev).
+
 See **[SECURITY.md](./SECURITY.md)** for SQL injection prevention, API rate limits, headers, and secrets handling.
 
 ## Build

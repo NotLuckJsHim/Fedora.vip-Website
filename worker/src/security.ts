@@ -53,7 +53,8 @@ export function corsHeaders(request: Request): HeadersInit {
   const origin = request.headers.get('Origin');
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Headers':
+      'Authorization, Content-Type, X-Fedora-Discord-Id, X-Fedora-Discord-Email',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };

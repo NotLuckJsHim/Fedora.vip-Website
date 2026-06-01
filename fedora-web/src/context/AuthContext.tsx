@@ -8,7 +8,14 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import type { UserProfile } from '../types/auth';
+import type { AuthUser, UserProfile } from '../types/auth';
+import { mapAuthErrorMessage } from '../lib/authErrors';
+import {
+  clearDiscordSession,
+  readDiscordSession,
+  startDiscordLogin,
+  type FedoraDiscordSession,
+} from '../lib/discordAuth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   normalizeEmail,
@@ -21,21 +28,52 @@ import {
   validateUsername,
 } from '../lib/validation';
 
+type SignUpResult = {
+  error: string | null;
+  needsEmailConfirmation?: boolean;
+  hasSession?: boolean;
+};
+
 type AuthContextValue = {
   configured: boolean;
   loading: boolean;
   session: Session | null;
-  user: User | null;
+  user: AuthUser | null;
   profile: UserProfile | null;
-  signUp: (email: string, password: string, displayName?: string) => Promise<{ error: string | null }>;
+  isDiscord: boolean;
+  signUp: (email: string, password: string, displayName?: string) => Promise<SignUpResult>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInWithDiscord: (postLoginPath?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateProfile: (patch: Partial<Pick<UserProfile, 'display_name' | 'username' | 'bio'>>) => Promise<{ error: string | null }>;
+  updateProfile: (
+    patch: Partial<Pick<UserProfile, 'display_name' | 'username' | 'bio'>>,
+  ) => Promise<{ error: string | null }>;
   uploadAvatar: (file: File) => Promise<{ error: string | null; url?: string }>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function mapDiscordSession(session: FedoraDiscordSession): AuthUser {
+  return {
+    id: session.userId,
+    email: session.user.email,
+    displayName: session.user.global_name || session.user.username || 'User',
+    avatarUrl: session.user.avatar_url,
+    provider: 'discord',
+  };
+}
+
+function mapSupabaseUser(user: User): AuthUser {
+  const meta = user.user_metadata as { display_name?: string; avatar_url?: string } | undefined;
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    displayName: meta?.display_name || user.email?.split('@')[0] || 'User',
+    avatarUrl: meta?.avatar_url ?? null,
+    provider: 'email',
+  };
+}
 
 async function loadProfile(userId: string): Promise<UserProfile | null> {
   if (!supabase) return null;
@@ -52,19 +90,32 @@ async function loadProfile(userId: string): Promise<UserProfile | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
+  const [discordSession, setDiscordSession] = useState<FedoraDiscordSession | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
+  const syncDiscordFromStorage = useCallback(() => {
+    setDiscordSession(readDiscordSession());
+  }, []);
+
+  const authUser = useMemo<AuthUser | null>(() => {
+    if (supabaseUser) return mapSupabaseUser(supabaseUser);
+    if (discordSession) return mapDiscordSession(discordSession);
+    return null;
+  }, [supabaseUser, discordSession]);
+
   const refreshProfile = useCallback(async () => {
-    if (!user?.id) {
+    if (!supabaseUser?.id) {
       setProfile(null);
       return;
     }
-    const next = await loadProfile(user.id);
+    const next = await loadProfile(supabaseUser.id);
     setProfile(next);
-  }, [user?.id]);
+  }, [supabaseUser?.id]);
 
   useEffect(() => {
+    syncDiscordFromStorage();
+
     if (!supabase) {
       setLoading(false);
       return;
@@ -75,32 +126,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       setSession(data.session);
-      setUser(data.session?.user ?? null);
+      setSupabaseUser(data.session?.user ?? null);
       setLoading(false);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      setUser(nextSession?.user ?? null);
+      setSupabaseUser(nextSession?.user ?? null);
       setLoading(false);
     });
+
+    const onAuthChanged = () => syncDiscordFromStorage();
+    window.addEventListener('fedora-auth-changed', onAuthChanged);
 
     return () => {
       mounted = false;
       sub.subscription.unsubscribe();
+      window.removeEventListener('fedora-auth-changed', onAuthChanged);
     };
-  }, []);
+  }, [syncDiscordFromStorage]);
 
   useEffect(() => {
-    if (!user?.id) {
+    if (!supabaseUser?.id) {
       setProfile(null);
       return;
     }
-    void loadProfile(user.id).then(setProfile);
-  }, [user?.id]);
+    void loadProfile(supabaseUser.id).then(setProfile);
+  }, [supabaseUser?.id]);
 
   const signUp = useCallback(
-    async (email: string, password: string, displayName?: string) => {
+    async (email: string, password: string, displayName?: string): Promise<SignUpResult> => {
       if (!supabase) return { error: 'Auth is not configured.' };
 
       const emailErr = validateEmail(email);
@@ -112,16 +167,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (nameErr) return { error: nameErr };
       }
 
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: normalizeEmail(email),
         password,
         options: {
+          emailRedirectTo: `${window.location.origin}/login`,
           data: displayName?.trim()
             ? { display_name: displayName.trim().slice(0, 40) }
             : undefined,
         },
       });
-      return { error: error?.message ?? null };
+
+      if (error) {
+        return { error: mapAuthErrorMessage(error.message) };
+      }
+
+      return {
+        error: null,
+        hasSession: Boolean(data.session),
+        needsEmailConfirmation: !data.session,
+      };
     },
     [],
   );
@@ -134,22 +199,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const passErr = validatePassword(password);
     if (passErr) return { error: passErr };
 
+    clearDiscordSession();
+    setDiscordSession(null);
+
     const { error } = await supabase.auth.signInWithPassword({
       email: normalizeEmail(email),
       password,
     });
-    return { error: error?.message ?? null };
+    return { error: error ? mapAuthErrorMessage(error.message) : null };
+  }, []);
+
+  const signInWithDiscord = useCallback(async (postLoginPath = '/dashboard') => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setSupabaseUser(null);
+    setSession(null);
+    return startDiscordLogin(postLoginPath);
   }, []);
 
   const signOut = useCallback(async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    clearDiscordSession();
+    setDiscordSession(null);
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     setProfile(null);
   }, []);
 
   const updateProfile = useCallback(
     async (patch: Partial<Pick<UserProfile, 'display_name' | 'username' | 'bio'>>) => {
-      if (!supabase || !user) return { error: 'Not signed in.' };
+      if (!supabase || !supabaseUser) {
+        return { error: 'Profile editing is only available for email accounts.' };
+      }
 
       const sanitized = sanitizeProfilePatch(patch);
       if (sanitized.display_name) {
@@ -168,25 +250,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase
         .from('profiles')
         .update({ ...sanitized, updated_at: new Date().toISOString() })
-        .eq('id', user.id);
+        .eq('id', supabaseUser.id);
 
       if (error) return { error: error.message };
       await refreshProfile();
       return { error: null };
     },
-    [user, refreshProfile],
+    [supabaseUser, refreshProfile],
   );
 
   const uploadAvatar = useCallback(
     async (file: File) => {
-      if (!supabase || !user) return { error: 'Not signed in.' };
+      if (!supabase || !supabaseUser) {
+        return { error: 'Avatar upload is only available for email accounts.' };
+      }
 
       const fileErr = validateAvatarFile(file);
       if (fileErr) return { error: fileErr };
 
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const safeExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? ext : 'jpg';
-      const path = `${user.id}/avatar.${safeExt === 'jpeg' ? 'jpg' : safeExt}`;
+      const path = `${supabaseUser.id}/avatar.${safeExt === 'jpeg' ? 'jpg' : safeExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
@@ -200,13 +284,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error: profileError } = await supabase
         .from('profiles')
         .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
-        .eq('id', user.id);
+        .eq('id', supabaseUser.id);
 
       if (profileError) return { error: profileError.message };
       await refreshProfile();
       return { error: null, url: avatarUrl };
     },
-    [user, refreshProfile],
+    [supabaseUser, refreshProfile],
   );
 
   const value = useMemo<AuthContextValue>(
@@ -214,10 +298,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       configured: isSupabaseConfigured,
       loading,
       session,
-      user,
+      user: authUser,
       profile,
+      isDiscord: Boolean(discordSession && !supabaseUser),
       signUp,
       signIn,
+      signInWithDiscord,
       signOut,
       refreshProfile,
       updateProfile,
@@ -226,10 +312,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       loading,
       session,
-      user,
+      authUser,
       profile,
+      discordSession,
+      supabaseUser,
       signUp,
       signIn,
+      signInWithDiscord,
       signOut,
       refreshProfile,
       updateProfile,

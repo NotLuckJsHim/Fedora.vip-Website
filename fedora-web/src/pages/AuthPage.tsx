@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Icons } from '../components/Icons';
@@ -7,21 +7,26 @@ import { PageShell } from '../components/ui/PageShell';
 import { useAuth } from '../context/AuthContext';
 import { easeOut } from '../lib/motion';
 
-type AuthMode = 'login' | 'signup';
-
-export default function AuthPage({ initialMode = 'login' }: { initialMode?: AuthMode }) {
+export default function AuthPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { configured, loading, user, signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const isSignup = location.pathname === '/signup';
+  const { configured, loading, user, signIn, signUp, signInWithDiscord } = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [discordLoading, setDiscordLoading] = useState(false);
 
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+
+  useEffect(() => {
+    setError(null);
+    setSuccess(null);
+  }, [isSignup]);
 
   if (!loading && user) {
     return <Navigate to={redirectTo} replace />;
@@ -33,15 +38,19 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
     setSuccess(null);
     setSubmitting(true);
 
-    if (mode === 'signup') {
-      const { error: err } = await signUp(email, password, displayName.trim() || undefined);
+    if (isSignup) {
+      const result = await signUp(email, password, displayName.trim() || undefined);
       setSubmitting(false);
-      if (err) {
-        setError(err);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      if (result.hasSession) {
+        navigate(redirectTo, { replace: true });
         return;
       }
       setSuccess('Check your email to confirm your account, then sign in.');
-      setMode('login');
+      navigate('/login', { replace: true, state: { confirmedPending: true } });
       return;
     }
 
@@ -52,6 +61,16 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
       return;
     }
     navigate(redirectTo, { replace: true });
+  };
+
+  const handleDiscord = async () => {
+    setError(null);
+    setDiscordLoading(true);
+    const err = await signInWithDiscord(redirectTo);
+    if (err) {
+      setError(err);
+      setDiscordLoading(false);
+    }
   };
 
   return (
@@ -72,20 +91,32 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
                 <div className="text-center">
                   <span className="auth-card__badge">
                     <Icons.User size={14} />
-                    {mode === 'login' ? 'Welcome back' : 'Create account'}
+                    {isSignup ? 'Create account' : 'Welcome back'}
                   </span>
                   <h1 className="mt-4 font-display text-2xl font-bold text-zinc-50">
-                    {mode === 'login' ? 'Sign in' : 'Sign up'}
+                    {isSignup ? 'Sign up' : 'Sign in'}
                   </h1>
                   <p className="mt-2 text-sm text-zinc-500">
-                    {mode === 'login'
-                      ? 'Access orders, licenses, and your profile.'
-                      : 'Use the same email you checkout with to see orders.'}
+                    {isSignup
+                      ? 'Discord is recommended — same login as Unique Services.'
+                      : 'Access orders, licenses, and your profile.'}
                   </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-                  {mode === 'signup' && (
+                <button
+                  type="button"
+                  onClick={() => void handleDiscord()}
+                  disabled={discordLoading || submitting}
+                  className="btn-primary mt-8 w-full gap-2"
+                >
+                  <Icons.Message size={18} />
+                  {discordLoading ? 'Redirecting…' : 'Continue with Discord'}
+                </button>
+
+                <div className="auth-divider my-6">or use email</div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {isSignup && (
                     <label className="auth-field">
                       <span className="auth-field__label">Display name</span>
                       <div className="auth-field__input-wrap">
@@ -132,32 +163,39 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: Auth
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        autoComplete={isSignup ? 'new-password' : 'current-password'}
                       />
                     </div>
+                    {isSignup && (
+                      <p className="mt-1 text-xs text-zinc-600">At least 8 characters with letters and numbers.</p>
+                    )}
                   </label>
 
                   {error && <p className="auth-message auth-message--error">{error}</p>}
                   {success && <p className="auth-message auth-message--success">{success}</p>}
 
-                  <button type="submit" className="btn-primary w-full gap-2" disabled={submitting}>
-                    {submitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+                  <button
+                    type="submit"
+                    className="btn-secondary w-full gap-2"
+                    disabled={submitting || discordLoading}
+                  >
+                    {submitting ? 'Please wait…' : isSignup ? 'Create account with email' : 'Sign in with email'}
                   </button>
                 </form>
 
                 <p className="mt-6 text-center text-sm text-zinc-500">
-                  {mode === 'login' ? (
-                    <>
-                      No account?{' '}
-                      <Link to="/signup" className="font-semibold text-brand hover:underline">
-                        Sign up
-                      </Link>
-                    </>
-                  ) : (
+                  {isSignup ? (
                     <>
                       Already have an account?{' '}
                       <Link to="/login" className="font-semibold text-brand hover:underline">
                         Sign in
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      No account?{' '}
+                      <Link to="/signup" className="font-semibold text-brand hover:underline">
+                        Sign up
                       </Link>
                     </>
                   )}

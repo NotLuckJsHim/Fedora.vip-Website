@@ -1,4 +1,5 @@
 import type { DashboardOrder } from '../types/auth';
+import { readDiscordSession } from './discordAuth';
 import { supabase } from './supabase';
 
 type OrdersResponse = {
@@ -11,8 +12,24 @@ let lastFetchAt = 0;
 const MIN_FETCH_INTERVAL_MS = 2_000;
 
 export async function fetchUserOrders(): Promise<OrdersResponse> {
-  if (!supabase) {
-    return { orders: [], error: 'Account system is not configured yet.' };
+  const headers: Record<string, string> = {};
+
+  if (supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  }
+
+  if (!headers.Authorization) {
+    const discord = readDiscordSession();
+    if (discord?.user.email) {
+      headers['X-Fedora-Discord-Id'] = discord.userId;
+      headers['X-Fedora-Discord-Email'] = discord.user.email;
+    } else {
+      return { orders: [], error: 'Not signed in.' };
+    }
   }
 
   const now = Date.now();
@@ -21,19 +38,13 @@ export async function fetchUserOrders(): Promise<OrdersResponse> {
   }
   lastFetchAt = now;
 
-  const { data: sessionData } = await supabase.auth.getSession();
-  const token = sessionData.session?.access_token;
-  if (!token) {
-    return { orders: [], error: 'Not signed in.' };
-  }
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), ORDERS_TIMEOUT_MS);
 
   try {
     const res = await fetch('/api/orders', {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
+      headers,
       signal: controller.signal,
       credentials: 'same-origin',
     });

@@ -9,7 +9,7 @@ export default function DashboardOverview() {
   const [orderCount, setOrderCount] = useState<number | null>(null);
   const [licenseCount, setLicenseCount] = useState(0);
 
-  const name = profile?.display_name ?? user?.email?.split('@')[0] ?? 'there';
+  const name = profile?.display_name ?? user?.displayName ?? 'there';
 
   useEffect(() => {
     void fetchUserOrders().then(({ orders }) => {

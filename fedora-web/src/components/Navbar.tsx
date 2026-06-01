@@ -150,7 +150,7 @@ export default function Navbar() {
   const { itemCount, openCart } = useCart();
   const { user, profile } = useAuth();
   const dashboardTo = user ? '/dashboard' : '/login';
-  const avatarUrl = profile?.avatar_url;
+  const avatarUrl = profile?.avatar_url ?? user?.avatarUrl;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);

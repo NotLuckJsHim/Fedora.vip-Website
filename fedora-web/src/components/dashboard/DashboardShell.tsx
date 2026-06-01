@@ -17,8 +17,8 @@ export function DashboardShell() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const displayName = profile?.display_name ?? user?.email?.split('@')[0] ?? 'User';
-  const avatar = profile?.avatar_url;
+  const displayName = profile?.display_name ?? user?.displayName ?? 'User';
+  const avatar = profile?.avatar_url ?? user?.avatarUrl;
 
   const handleSignOut = async () => {
     await signOut();

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function DashboardProfile() {
-  const { user, profile, updateProfile, uploadAvatar } = useAuth();
+  const { user, profile, isDiscord, updateProfile, uploadAvatar } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
@@ -19,8 +19,8 @@ export default function DashboardProfile() {
     setBio(profile?.bio ?? '');
   }, [profile]);
 
-  const avatar = profile?.avatar_url;
-  const initial = (profile?.display_name ?? user?.email ?? 'U').charAt(0).toUpperCase();
+  const avatar = profile?.avatar_url ?? user?.avatarUrl;
+  const initial = (profile?.display_name ?? user?.displayName ?? 'U').charAt(0).toUpperCase();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,13 +58,20 @@ export default function DashboardProfile() {
         </div>
       </header>
 
+      {isDiscord && (
+        <div className="card mb-4 border-brand/25 bg-brand/5 p-4 text-sm text-zinc-400">
+          Signed in with Discord. Avatar and name come from your Discord account. Email profile
+          fields apply only to email accounts.
+        </div>
+      )}
+
       <div className="dash-profile card">
         <div className="dash-profile__avatar-section">
           <button
             type="button"
             className="dash-profile__avatar-btn"
             onClick={() => fileRef.current?.click()}
-            disabled={uploading}
+            disabled={uploading || isDiscord}
           >
             <div className="dash-profile__avatar">
               {avatar ? (
@@ -74,16 +81,18 @@ export default function DashboardProfile() {
               )}
             </div>
             <span className="dash-profile__avatar-edit">
-              {uploading ? 'Uploading…' : 'Change photo'}
+              {isDiscord ? 'From Discord' : uploading ? 'Uploading…' : 'Change photo'}
             </span>
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => void handleAvatar(e.target.files?.[0])}
-          />
+          {!isDiscord && (
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => void handleAvatar(e.target.files?.[0])}
+            />
+          )}
           <p className="text-xs text-zinc-600">JPG, PNG or WebP · max 2 MB</p>
         </div>
 
@@ -97,10 +106,11 @@ export default function DashboardProfile() {
             <span className="auth-field__label">Display name</span>
             <input
               className="input"
-              value={displayName}
+              value={isDiscord ? user?.displayName ?? '' : displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Your name"
               maxLength={40}
+              disabled={isDiscord}
             />
           </label>
 
@@ -114,6 +124,7 @@ export default function DashboardProfile() {
               maxLength={24}
               pattern="[a-zA-Z0-9_]{3,24}"
               title="3–24 characters: letters, numbers, underscore"
+              disabled={isDiscord}
             />
           </label>
 
@@ -125,14 +136,19 @@ export default function DashboardProfile() {
               onChange={(e) => setBio(e.target.value)}
               placeholder="Optional — tell the community about yourself"
               maxLength={160}
+              disabled={isDiscord}
             />
           </label>
 
           {error && <p className="auth-message auth-message--error">{error}</p>}
           {message && <p className="auth-message auth-message--success">{message}</p>}
 
-          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving}>
-            {saving ? 'Saving…' : 'Save changes'}
+          <button
+            type="submit"
+            className="btn-primary w-full sm:w-auto"
+            disabled={saving || isDiscord}
+          >
+            {isDiscord ? 'Discord account' : saving ? 'Saving…' : 'Save changes'}
           </button>
         </form>
       </div>
