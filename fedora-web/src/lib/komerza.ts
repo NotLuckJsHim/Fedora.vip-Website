@@ -77,8 +77,11 @@ export function loadKomerzaEmbed(): Promise<KomerzaSdk> {
 export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
   const sdk = await loadKomerzaEmbed();
 
+  // Drop URL/session coupon crumbs so Komerza doesn't open with a stuck invalid code.
+  clearKomerzaCheckoutArtifacts();
+
   // Only pass what we need. No couponCode / affiliateCode — customers apply coupons
-  // inside the Komerza embed (or via Komerza’s own URL/cookie tracking).
+  // inside the Komerza embed only.
   return sdk.open({
     items: options.items,
     theme: options.theme ?? 'dark',
@@ -89,4 +92,52 @@ export async function openKomerzaCheckout(options: KomerzaOpenOptions) {
 
 export function isKomerzaConfigured(productId: string, variantId: string) {
   return Boolean(productId?.trim() && variantId?.trim());
+}
+
+/** Komerza reads coupon/affiliate from the page URL — stale values block checkout until cleared. */
+const CHECKOUT_QUERY_KEYS = [
+  'coupon',
+  'couponCode',
+  'coupon_code',
+  'promo',
+  'promocode',
+  'promo_code',
+  'discount',
+  'discount_code',
+  'code',
+  'ref',
+  'affiliate',
+  'affiliateCode',
+];
+
+export function clearKomerzaCheckoutArtifacts() {
+  if (typeof window === 'undefined') return;
+
+  try {
+    const url = new URL(window.location.href);
+    let changed = false;
+    for (const key of CHECKOUT_QUERY_KEYS) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) {
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(window.history.state, '', next);
+    }
+  } catch {
+    /* ignore */
+  }
+
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (key && /coupon|promo|discount|affiliate|komerza/i.test(key)) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    /* ignore */
+  }
 }

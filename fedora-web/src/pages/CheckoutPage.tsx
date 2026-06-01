@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckoutFlowSteps } from '../components/CheckoutFlowSteps';
@@ -7,7 +7,11 @@ import { PageShell } from '../components/ui/PageShell';
 import { useCart, useCartLinesWithProducts } from '../context/CartContext';
 import { lineToKomerzaItems } from '../lib/cart';
 import { DISCORD_URL } from '../lib/config';
-import { isKomerzaConfigured, openKomerzaCheckout } from '../lib/komerza';
+import {
+  clearKomerzaCheckoutArtifacts,
+  isKomerzaConfigured,
+  openKomerzaCheckout,
+} from '../lib/komerza';
 import { getProduct, type Product, type ProductId } from '../types';
 
 const ids: ProductId[] = ['script-hub', 'external', 'bundle'];
@@ -137,6 +141,10 @@ export default function CheckoutPage() {
       return '';
     }
   });
+
+  useEffect(() => {
+    clearKomerzaCheckoutArtifacts();
+  }, []);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -335,6 +343,11 @@ export default function CheckoutPage() {
                   </>
                 )}
               </button>
+
+              <p className="text-center text-[11px] leading-relaxed text-zinc-600">
+                Have a coupon? Enter it in the Komerza payment window after you click pay
+                — not on this page.
+              </p>
 
               <div className="flex flex-wrap items-center justify-center gap-4 border-t border-white/[0.06] pt-4 text-[11px] text-zinc-600">
                 <span className="inline-flex items-center gap-1.5">
