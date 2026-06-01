@@ -1,3 +1,5 @@
+import { getKomerzaIds } from './lib/komerzaIds';
+
 export type ProductId = 'script-hub' | 'external' | 'bundle';
 
 export interface ProductMedia {
@@ -69,10 +71,7 @@ export const PRODUCTS: Product[] = [
       'Priority Discord support',
       'Instant key delivery after purchase',
     ],
-    komerza: {
-      productId: '',
-      variantId: '',
-    },
+    komerza: getKomerzaIds('script-hub'),
   },
   {
     id: 'external',
@@ -98,10 +97,7 @@ export const PRODUCTS: Product[] = [
       'Regular performance patches',
       'Instant key delivery after purchase',
     ],
-    komerza: {
-      productId: '',
-      variantId: '',
-    },
+    komerza: getKomerzaIds('external'),
   },
   {
     id: 'bundle',
@@ -129,10 +125,7 @@ export const PRODUCTS: Product[] = [
       'Best value for long-term players',
       'Priority support on Discord',
     ],
-    komerza: {
-      productId: '',
-      variantId: '',
-    },
+    komerza: getKomerzaIds('bundle'),
   },
 ];
 

@@ -6,9 +6,23 @@ Website for [Fedora.vip](https://fedora.vip). Source lives in `fedora-web/` (Vit
 
 ```bash
 cd fedora-web
-pnpm install
-pnpm dev
+cp .env.example .env.local   # add Komerza product/variant IDs (see below)
+npm install
+npm run dev
 ```
+
+### Komerza checkout
+
+- **API key** — server/local only (`KOMERZA_API_KEY` in `.env.local`). Used for dashboard scripts, **not** bundled in the site. [Embed checkout](https://docs.komerza.com/guides/embed-sdk) does not need the API key in the browser.
+- **Product IDs** — in Komerza dashboard, open each product → copy **Product ID** and **Variant ID** (lifetime) into `.env.local` / Cloudflare **Variables**:
+
+  - `VITE_KOMERZA_SCRIPT_HUB_PRODUCT_ID` / `VITE_KOMERZA_SCRIPT_HUB_VARIANT_ID`
+  - `VITE_KOMERZA_EXTERNAL_PRODUCT_ID` / `VITE_KOMERZA_EXTERNAL_VARIANT_ID`
+  - `VITE_KOMERZA_BUNDLE_PRODUCT_ID` / `VITE_KOMERZA_BUNDLE_VARIANT_ID`
+
+  Redeploy after setting Cloudflare env vars.
+
+- List products (local): `npm run komerza:list` (requires `KOMERZA_API_KEY` in `.env.local`)
 
 ## Build
 
