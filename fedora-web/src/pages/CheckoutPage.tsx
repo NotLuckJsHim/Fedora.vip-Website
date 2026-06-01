@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckoutFlowSteps } from '../components/CheckoutFlowSteps';
@@ -7,11 +7,7 @@ import { PageShell } from '../components/ui/PageShell';
 import { useCart, useCartLinesWithProducts } from '../context/CartContext';
 import { lineToKomerzaItems } from '../lib/cart';
 import { DISCORD_URL } from '../lib/config';
-import {
-  clearKomerzaCheckoutArtifacts,
-  isKomerzaConfigured,
-  openKomerzaCheckout,
-} from '../lib/komerza';
+import { isKomerzaConfigured, openKomerzaCheckout } from '../lib/komerza';
 import { getProduct, type Product, type ProductId } from '../types';
 
 const ids: ProductId[] = ['script-hub', 'external', 'bundle'];
@@ -133,9 +129,6 @@ export default function CheckoutPage() {
       ? singleProduct.price
       : 0;
 
-  useEffect(() => {
-    clearKomerzaCheckoutArtifacts();
-  }, []);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -202,21 +195,17 @@ export default function CheckoutPage() {
     setLoading(true);
 
     try {
-      if (isCartMode) {
-        cart.clearCart();
-      }
-
       const result = await openKomerzaCheckout({
         items: komerzaItems,
         theme: 'dark',
-        returnUrl: `${window.location.origin}/dashboard`,
       });
 
       if (result && 'success' in result && result.success === false) {
         setError(result.message ?? 'Checkout could not be started.');
+        return;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open Komerza checkout.');
+      setError(err instanceof Error ? err.message : 'Could not open checkout.');
     } finally {
       setLoading(false);
     }
@@ -260,11 +249,10 @@ export default function CheckoutPage() {
           <div className="mt-8 grid gap-6 lg:grid-cols-5">
             <form onSubmit={handleCheckout} className="card space-y-6 p-5 sm:p-6 lg:col-span-3">
               <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 text-sm leading-relaxed text-zinc-400">
-                <p className="font-medium text-zinc-200">Secure Komerza payment</p>
+                <p className="font-medium text-zinc-200">Secure Komerza checkout</p>
                 <p className="mt-2 text-xs text-zinc-500">
-                  {komerzaItems.length === 1
-                    ? 'You’ll continue on Komerza’s checkout page to enter your email, apply a coupon if you have one, and pay.'
-                    : 'A payment window will open. Enter your email and coupon code there only — not on this page.'}
+                  Opens the Komerza payment window — enter your email, coupon, and payment details
+                  there.
                 </p>
               </div>
 
@@ -302,12 +290,12 @@ export default function CheckoutPage() {
                 {loading ? (
                   <>
                     <Icons.Pulse size={18} className="animate-pulse" />
-                    Opening Komerza…
+                    Opening checkout…
                   </>
                 ) : (
                   <>
                     <Icons.Shield size={18} />
-                    {komerzaItems.length === 1 ? 'Continue to payment' : `Pay $${total.toFixed(2)} with Komerza`}
+                    Pay ${total.toFixed(2)} with Komerza
                   </>
                 )}
               </button>
