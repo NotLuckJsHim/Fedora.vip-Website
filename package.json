@@ -2,6 +2,7 @@
   "name": "fedora-vip-website",
   "private": true,
   "scripts": {
+    "dev": "npm run dev --prefix fedora-web",
     "build": "npm ci --prefix fedora-web && npm run build --prefix fedora-web",
     "deploy": "npm run build && wrangler deploy"
   },

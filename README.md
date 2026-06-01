@@ -11,6 +11,8 @@ npm install
 npm run dev
 ```
 
+From the repo root you can also run `npm run dev` (same as `fedora-web`).
+
 ### Komerza checkout
 
 - **API key** — server/local only (`KOMERZA_API_KEY` in `.env.local`). Used for dashboard scripts, **not** bundled in the site. [Embed checkout](https://docs.komerza.com/guides/embed-sdk) does not need the API key in the browser.
