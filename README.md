@@ -40,7 +40,7 @@ Discord sign-in syncs to `public.users`. Email sign-up uses **email + password**
 3. **Authentication → URL configuration** — Site URL + Redirect URLs must include:
    - `https://fedora.vip/auth/callback`
    - `http://localhost:5173/auth/callback` (and `5174` if Vite uses another port)
-4. **Authentication → Email templates** — Optional: customize the confirm-signup message. For production deliverability, configure **SMTP** (e.g. Resend) under Project Settings → Auth, not in the Worker.
+4. **Branded confirmation emails + Resend** — See [`supabase/email-templates/README.md`](./supabase/email-templates/README.md). Supabase Auth sends the mail; Resend is the SMTP provider so it comes from your domain (not `mail.app.supabase.io`). Run `npm run configure:supabase-auth` with `SUPABASE_ACCESS_TOKEN` and optional `RESEND_API_KEY` + `SMTP_ADMIN_EMAIL`.
 5. Optional overrides in `fedora-web/.env.local` / Cloudflare (defaults are already set in code):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`

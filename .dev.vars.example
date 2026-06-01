@@ -9,6 +9,11 @@ SUPABASE_SERVICE_ROLE_KEY=
 # Production site URL (optional locally)
 SITE_URL=https://fedora.vip
 
+# Not used by the Worker for login anymore — configure Resend as SMTP in Supabase instead.
+# See supabase/email-templates/README.md
+# RESEND_API_KEY=
+# SMTP_ADMIN_EMAIL=auth@fedora.vip
+
 # Optional: enable Worker rate limits (see SECURITY.md)
 # Create with: npx wrangler kv namespace create RATE_LIMIT
 # Then add kv_namespaces binding RATE_LIMIT in wrangler.jsonc
