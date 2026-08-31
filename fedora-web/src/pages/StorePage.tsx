@@ -1,113 +1,217 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Icons } from '../components/Icons';
-import { PageHeader, PageShell } from '../components/ui/PageShell';
-import { PRODUCTS } from '../types';
+import { StoreProductCard, type ProductStatus } from '../components/store/StoreProductCard';
+import { PageShell } from '../components/ui/PageShell';
+import { PRODUCTS, type Product } from '../types';
 import { DISCORD_URL } from '../lib/config';
 
+type Category = 'all' | 'scripts';
+type PriceFilter = 'all' | 'under-10' | 'under-20' | 'under-50';
+type StatusFilter = 'all' | ProductStatus;
+type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name';
+type ViewMode = 'grid' | 'list';
+
+const categories: { id: Category; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'scripts', label: 'Scripts' },
+];
+
+const priceFilters: { id: PriceFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'under-10', label: 'Under $10' },
+  { id: 'under-20', label: 'Under $20' },
+  { id: 'under-50', label: 'Under $50' },
+];
+
+const statusFilters: { id: StatusFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'updated', label: 'Updated' },
+  { id: 'not-updated', label: 'Not Updated' },
+  { id: 'out-of-stock', label: 'Out of Stock' },
+];
+
+const sortOptions: { id: SortOption; label: string }[] = [
+  { id: 'default', label: 'Default' },
+  { id: 'price-asc', label: 'Price: Low to High' },
+  { id: 'price-desc', label: 'Price: High to Low' },
+  { id: 'name', label: 'Name' },
+];
+
+function matchesPrice(product: Product, filter: PriceFilter) {
+  if (filter === 'all') return true;
+  if (filter === 'under-10') return product.price < 10;
+  if (filter === 'under-20') return product.price < 20;
+  return product.price < 50;
+}
+
 export default function StorePage() {
+  const [category, setCategory] = useState<Category>('all');
+  const [search, setSearch] = useState('');
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sort, setSort] = useState<SortOption>('default');
+  const [view, setView] = useState<ViewMode>('grid');
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    let list = PRODUCTS.filter((product) => {
+      if (category === 'scripts' && product.id !== 'premium') return false;
+      if (query && !product.name.toLowerCase().includes(query)) return false;
+      if (!matchesPrice(product, priceFilter)) return false;
+      if (statusFilter !== 'all' && statusFilter !== 'updated') return false;
+      return true;
+    });
+
+    list = [...list].sort((a, b) => {
+      if (sort === 'price-asc') return a.price - b.price;
+      if (sort === 'price-desc') return b.price - a.price;
+      if (sort === 'name') return a.name.localeCompare(b.name);
+      return 0;
+    });
+
+    return list;
+  }, [category, search, priceFilter, statusFilter, sort]);
+
+  const sectionLabel = category === 'all' ? 'Products' : 'Scripts';
+
   return (
     <PageShell>
-      <section className="pt-28 pb-20 sm:pt-36 sm:pb-28">
+      <section className="store-browse">
         <div className="container-main">
-          <PageHeader
-            eyebrow="Store"
-            eyebrowIcon={<Icons.Shop size={14} className="text-brand" />}
-            title={
-              <>
-                Fedora <span className="text-gradient-brand">lifetime products</span>
-              </>
-            }
-            description="Pick Script Hub, External, or the bundle. View each product for details, then purchase when you're ready."
-          />
+          <header className="store-browse__header">
+            <h1 className="store-browse__title">
+              Browse <span className="text-gradient-brand">Products</span>
+            </h1>
+            <p className="store-browse__count">
+              {PRODUCTS.length} product{PRODUCTS.length === 1 ? '' : 's'} available
+            </p>
+          </header>
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            {PRODUCTS.map((product, i) => (
-              <motion.article
-                key={product.id}
-                id={product.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className={`scroll-mt-28 overflow-hidden rounded-[22px] border bg-gradient-to-b from-surface-raised/90 to-surface-card ${
-                  product.featured
-                    ? 'border-brand/40 shadow-glow-sm'
-                    : 'border-white/[0.08]'
-                }`}
+          <div className="store-browse__categories" role="tablist" aria-label="Product categories">
+            {categories.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={category === item.id}
+                onClick={() => setCategory(item.id)}
+                className={`store-browse__pill ${category === item.id ? 'store-browse__pill--active' : ''}`}
               >
-                <div className="relative h-48 overflow-hidden border-b border-white/[0.06]">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(56,189,248,0.35),transparent_50%)]" />
-                  <img
-                    src={product.media.banner}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover opacity-40"
-                    onError={(e) => {
-                      e.currentTarget.src = '/fedora-logo-bg.png';
-                    }}
-                  />
-                  <div className="absolute bottom-3 left-3 flex items-baseline gap-2 rounded-xl border border-white/10 bg-black/55 px-3 py-2 backdrop-blur-md">
-                    <span className="text-xl font-bold text-white">${product.price.toFixed(2)}</span>
-                    <span className="text-sm text-zinc-500 line-through">
-                      ${product.compareAt.toFixed(2)}
-                    </span>
-                  </div>
-                  {product.featured && (
-                    <span className="absolute right-3 top-3 rounded-full border border-brand/40 bg-brand/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-sky-100">
-                      Save $5
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand">
-                      {product.tagline}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                      In stock
-                    </span>
-                  </div>
-                  <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-zinc-50">
-                    {product.name}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-500">{product.description}</p>
-                  <ul className="mt-4 flex flex-wrap gap-2">
-                    {product.perks.map((perk) => (
-                      <li
-                        key={perk}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[11px] text-zinc-400"
-                      >
-                        <Icons.Check size={10} className="text-brand" />
-                        {perk}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-6">
-                    <Link
-                      to={`/product/${product.id}`}
-                      className="btn-primary w-full justify-center py-3"
-                    >
-                      View product
-                      <Icons.ArrowRight size={16} />
-                    </Link>
-                    <p className="mt-2 text-center text-[11px] text-zinc-600">
-                      Details & checkout on the product page
-                    </p>
-                  </div>
-                </div>
-              </motion.article>
+                {item.label}
+              </button>
             ))}
           </div>
+
+          <div className="store-browse__toolbar">
+            <label className="store-browse__search">
+              <Icons.Search size={16} className="store-browse__search-icon" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search..."
+                className="store-browse__search-input"
+              />
+            </label>
+
+            <div className="store-browse__filter-groups">
+              <div className="store-browse__filter-group">
+                <span className="store-browse__filter-label">Price</span>
+                {priceFilters.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setPriceFilter(item.id)}
+                    className={`store-browse__chip ${priceFilter === item.id ? 'store-browse__chip--active' : ''}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="store-browse__filter-group">
+                <span className="store-browse__filter-label">Status</span>
+                {statusFilters.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setStatusFilter(item.id)}
+                    className={`store-browse__chip ${statusFilter === item.id ? 'store-browse__chip--active' : ''}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="store-browse__controls">
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortOption)}
+                className="store-browse__select"
+                aria-label="Sort products"
+              >
+                {sortOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+
+              <div className="store-browse__view-toggle" aria-label="View mode">
+                <button
+                  type="button"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                  className={`store-browse__view-btn ${view === 'grid' ? 'store-browse__view-btn--active' : ''}`}
+                >
+                  <Icons.Grid size={16} />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'list'}
+                  onClick={() => setView('list')}
+                  className={`store-browse__view-btn ${view === 'list' ? 'store-browse__view-btn--active' : ''}`}
+                >
+                  <Icons.List size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="store-browse__section-head">
+            <h2 className="store-browse__section-title">{sectionLabel}</h2>
+            <span className="store-browse__section-count">
+              {filtered.length} product{filtered.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          {filtered.length > 0 ? (
+            <div className={`store-browse__grid ${view === 'list' ? 'store-browse__grid--list' : ''}`}>
+              {filtered.map((product, i) => (
+                <StoreProductCard
+                  key={product.id}
+                  product={product}
+                  status="updated"
+                  layout={view}
+                  index={i}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="store-browse__empty">No products match your filters.</p>
+          )}
 
           <div className="card mt-14 flex flex-col items-center gap-4 p-8 text-center sm:flex-row sm:text-left">
             <span className="icon-box-lg shrink-0">
               <Icons.Message size={26} />
             </span>
             <div className="flex-grow">
-              <p className="text-sm font-medium text-zinc-200">Need help choosing?</p>
+              <p className="text-sm font-medium text-zinc-200">Need help?</p>
               <p className="mt-1 text-sm text-zinc-500">
-                Join Discord — we will point you to Script Hub, External, or the bundle.
+                Join Discord — we will help you with setup and questions about Fedora Premium.
               </p>
             </div>
             <a href={DISCORD_URL} className="btn-secondary shrink-0">

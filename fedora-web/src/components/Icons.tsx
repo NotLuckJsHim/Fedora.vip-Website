@@ -104,6 +104,19 @@ export const Icons = {
       <path d="M8 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm5 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm5 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" fill="currentColor"/>
     </svg>
   ),
+  Discord: ({ size = 24, ...props }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="M20.317 4.37a19.8 19.8 0 0 0-4.885-1.515a.07.07 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.3 18.3 0 0 0-5.487 0a12.6 12.6 0 0 0-.617-1.25a.08.08 0 0 0-.079-.037A19.7 19.7 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.08.08 0 0 0 .084-.028a14 14 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13 13 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10 10 0 0 0 .372-.292a.07.07 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.07.07 0 0 1 .078.01q.18.147.373.292a.077.077 0 0 1-.006.127a12.3 12.3 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.08.08 0 0 0 .084.028a19.8 19.8 0 0 0 6.002-3.03a.08.08 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.03M8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418m7.975 0c-1.183 0-2.157-1.085-2.157-2.419s.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418" />
+    </svg>
+  ),
+  Gift: ({ size = 24, ...props }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="M3 11h18v7c0 1.886 0 2.828-.586 3.414S18.886 22 17 22H7c-1.886 0-2.828 0-3.414-.586S3 19.886 3 18z" fill="currentColor" opacity=".5"/>
+      <path d="M2 9.5c0-.943 0-1.414.293-1.707S3.057 7.5 4 7.5h16c.943 0 1.414 0 1.707.293S22 8.557 22 9.5s0 1.414-.293 1.707s-.764.293-1.707.293H4c-.943 0-1.414 0-1.707-.293S2 10.443 2 9.5" fill="currentColor"/>
+      <path d="M10.75 7.5v14h2.5v-14z" fill="currentColor"/>
+      <path d="M12 7.5S10.5 2 7.75 2a2.25 2.25 0 0 0 0 4.5zm0 0S13.5 2 16.25 2a2.25 2.25 0 0 1 0 4.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+    </svg>
+  ),
   Menu: ({ size = 24, ...props }: IconProps) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
       <path d="M4 7h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
@@ -184,6 +197,19 @@ export const Icons = {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
       <path d="M3 8.5L12 3l9 5.5v7L12 21l-9-5.5z" fill="currentColor" opacity=".5"/>
       <path d="M12 12.5L21 8M12 12.5v8.5M12 12.5L3 8" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+    </svg>
+  ),
+  Grid: ({ size = 24, ...props }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path
+        d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z"
+        fill="currentColor"
+      />
+    </svg>
+  ),
+  List: ({ size = 24, ...props }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z" fill="currentColor" />
     </svg>
   ),
 };

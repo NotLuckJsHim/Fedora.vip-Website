@@ -1,25 +1,27 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ProductVisualColumn } from '../components/product/ProductVisualColumn';
+import { ProductImageGallery } from '../components/product/ProductImageGallery';
+import { SupportedGamesGrid } from '../components/product/SupportedGamesGrid';
 import { Icons } from '../components/Icons';
 import { PageShell } from '../components/ui/PageShell';
 import { useCart } from '../context/CartContext';
 import { DISCORD_URL } from '../lib/config';
 import { easeOut } from '../lib/motion';
-import { PRODUCTS, getProduct, type ProductId } from '../types';
-
-const ids: ProductId[] = ['script-hub', 'external', 'bundle'];
+import { getProduct, resolveProductId } from '../types';
 
 export default function ProductPage() {
   const { productId } = useParams<{ productId: string }>();
   const { addItem } = useCart();
-  const product = ids.includes(productId as ProductId) ? getProduct(productId as ProductId) : null;
+  const resolvedId = resolveProductId(productId);
+  const product = resolvedId ? getProduct(resolvedId) : null;
 
   if (!product) {
     return <Navigate to="/store" replace />;
   }
 
-  const related = PRODUCTS.filter((p) => p.id !== product.id);
+  if (productId && productId !== product.id) {
+    return <Navigate to={`/product/${product.id}`} replace />;
+  }
   const savings = product.compareAt - product.price;
 
   return (
@@ -44,7 +46,9 @@ export default function ProductPage() {
             transition={{ duration: 0.45, ease: easeOut }}
             className="product-hero-grid mt-8"
           >
-            <ProductVisualColumn product={product} />
+            <div className="product-hero-banner-box">
+              <ProductImageGallery product={product} thumbsPlacement="below" />
+            </div>
 
             <aside className="product-buy-panel">
               {product.featured && savings > 0 && (
@@ -136,6 +140,12 @@ export default function ProductPage() {
               </ul>
             </aside>
           </motion.div>
+
+          {product.showSupportedGames && (
+            <div className="mt-10">
+              <SupportedGamesGrid />
+            </div>
+          )}
         </div>
       </section>
 
@@ -168,50 +178,13 @@ export default function ProductPage() {
         </div>
       </section>
 
-      {related.length > 0 && (
-        <section className="pb-20 pt-4">
-          <div className="container-main">
-            <p className="section-label">
-              <Icons.Shop size={14} className="text-brand" />
-              More from Fedora
-            </p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {related.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/product/${p.id}`}
-                  className="product-related-card card card-interactive"
-                >
-                  <div className="product-related-card__thumb">
-                    <img src={p.media.banner} alt="" onError={(e) => { e.currentTarget.src = '/fedora-logo-nobg.png'; }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-brand">
-                      {p.tagline}
-                    </p>
-                    <h3 className="mt-0.5 font-display text-lg font-bold text-zinc-100">
-                      {p.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-zinc-500">
-                      <span className="font-semibold text-zinc-300">${p.price.toFixed(2)}</span>
-                      <span className="ml-2 text-zinc-600 line-through">${p.compareAt.toFixed(2)}</span>
-                    </p>
-                  </div>
-                  <span className="product-related-card__cta">
-                    View
-                    <Icons.ArrowRight size={16} />
-                  </span>
-                </Link>
-              ))}
-            </div>
-            <p className="mt-8 text-center">
-              <Link to="/store" className="text-sm text-brand hover:underline">
-                ← Back to store
-              </Link>
-            </p>
-          </div>
-        </section>
-      )}
+      <section className="pb-20 pt-4">
+        <div className="container-main text-center">
+          <Link to="/store" className="text-sm text-brand hover:underline">
+            ← Back to store
+          </Link>
+        </div>
+      </section>
     </PageShell>
   );
 }

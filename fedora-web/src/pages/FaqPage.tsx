@@ -35,7 +35,7 @@ const highlights = [
 ];
 
 const metrics = [
-  { label: 'Products', value: '3', sub: 'Hub · External · Bundle' },
+  { label: 'Product', value: '1', sub: 'Fedora Premium' },
   { label: 'Delivery', value: 'Instant', sub: 'Automated after purchase' },
   { label: 'Support', value: '<15m', sub: 'Discord response time' },
 ];
@@ -47,18 +47,13 @@ const faqs: {
 }[] = [
   {
     category: 'buying',
-    q: 'What is included in the Fedora Bundle?',
-    a: 'The bundle includes lifetime access to both Script Hub and External in one key. You save $5 compared to buying each product separately.',
+    q: 'What is Fedora Premium?',
+    a: 'Fedora Premium is our all-in-one lifetime license — script library, fast execution, and regular updates for popular Roblox games.',
   },
   {
     category: 'buying',
     q: 'Is this a subscription?',
-    a: 'No. All Fedora.vip products are one-time lifetime purchases at the prices listed on the store. Pay once, keep access.',
-  },
-  {
-    category: 'buying',
-    q: 'Can I upgrade to the bundle later?',
-    a: 'Yes. Open a ticket on Discord with your order ID and we will help you upgrade from Script Hub or External to the bundle.',
+    a: 'No. Fedora Premium is a one-time lifetime purchase at the price listed on the store. Pay once, keep access.',
   },
   {
     category: 'delivery',
@@ -73,12 +68,12 @@ const faqs: {
   {
     category: 'products',
     q: 'What if Roblox updates?',
-    a: 'We push updates for Script Hub and External as needed. Bundle owners get updates for both products included.',
+    a: 'We push updates for Fedora Premium as needed. Your lifetime license includes all future updates.',
   },
   {
     category: 'products',
-    q: 'What is the difference between Script Hub and External?',
-    a: 'Script Hub is our script library and loader. External is a separate executor-style product. The bundle includes both at a discount.',
+    q: 'Which games are supported?',
+    a: 'Fedora Premium supports 12+ popular Roblox games. Check the product page for the full supported games list.',
   },
   {
     category: 'support',
@@ -113,7 +108,7 @@ export default function FaqPage() {
                 Answers before you <span className="text-gradient-brand">buy</span>
               </>
             }
-            description="Everything you need to know about Fedora Script Hub, External, and the bundle."
+            description="Everything you need to know about Fedora Premium."
             align="center"
             className="mx-auto max-w-2xl text-center"
           />

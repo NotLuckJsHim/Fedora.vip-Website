@@ -15,7 +15,16 @@ const fallbacks: Record<SlideId, string> = {
   preview: '/fedora-logo-bg.png',
 };
 
-export function ProductImageGallery({ product }: { product: Product }) {
+interface ProductImageGalleryProps {
+  product: Product;
+  /** Show thumbnail switcher below the hero row instead of under the main image */
+  thumbsPlacement?: 'inline' | 'below';
+}
+
+export function ProductImageGallery({
+  product,
+  thumbsPlacement = 'inline',
+}: ProductImageGalleryProps) {
   const [active, setActive] = useState<SlideId>('banner');
   const [broken, setBroken] = useState<Record<SlideId, boolean>>({
     banner: false,
@@ -32,60 +41,66 @@ export function ProductImageGallery({ product }: { product: Product }) {
   };
 
   const activeLabel = slides.find((s) => s.id === active)?.ariaLabel ?? '';
+  const isBanner = active === 'banner';
+
+  const thumbs = (
+    <div className="product-gallery__thumbs" role="tablist" aria-label="Product screenshots">
+      {slides.map((slide) => (
+        <button
+          key={slide.id}
+          type="button"
+          role="tab"
+          aria-label={slide.ariaLabel}
+          aria-selected={active === slide.id}
+          className={`product-gallery__thumb ${active === slide.id ? 'active' : ''}`}
+          onClick={() => setActive(slide.id)}
+        >
+          <img
+            src={broken[slide.id] ? fallbacks[slide.id] : product.media[slide.id]}
+            alt=""
+            aria-hidden
+            className={
+              slide.id === 'preview'
+                ? 'product-gallery__thumb-img product-gallery__thumb-img--preview'
+                : 'product-gallery__thumb-img product-gallery__thumb-img--banner'
+            }
+            decoding="async"
+            onError={() => markBroken(slide.id)}
+          />
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="product-gallery">
-      <div className="product-gallery__main">
-        <span className="product-stock-badge">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          In stock
-        </span>
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={`${active}-${srcFor(active)}`}
-            src={srcFor(active)}
-            alt={`${product.name} — ${activeLabel}`}
-            className={
-              active === 'preview'
-                ? 'product-gallery__img product-gallery__img--preview'
-                : 'product-gallery__img'
-            }
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: easeOut }}
-            decoding="async"
-            onError={() => markBroken(active)}
-          />
-        </AnimatePresence>
-      </div>
-
-      <div className="product-gallery__thumbs" role="tablist" aria-label="Product screenshots">
-        {slides.map((slide) => (
-          <button
-            key={slide.id}
-            type="button"
-            role="tab"
-            aria-label={slide.ariaLabel}
-            aria-selected={active === slide.id}
-            className={`product-gallery__thumb ${active === slide.id ? 'active' : ''}`}
-            onClick={() => setActive(slide.id)}
-          >
-            <img
-              src={broken[slide.id] ? fallbacks[slide.id] : product.media[slide.id]}
-              alt=""
-              aria-hidden
+    <>
+      <div className={`product-gallery ${thumbsPlacement === 'below' ? 'product-gallery--hero' : ''}`}>
+        <div className="product-gallery__main">
+          <span className="product-stock-badge">Updated</span>
+          <AnimatePresence mode="wait">
+            <motion.img
+              key={`${active}-${srcFor(active)}`}
+              src={srcFor(active)}
+              alt={`${product.name} — ${activeLabel}`}
               className={
-                slide.id === 'preview'
-                  ? 'product-gallery__thumb-img product-gallery__thumb-img--preview'
-                  : 'product-gallery__thumb-img'
+                isBanner
+                  ? 'product-gallery__img product-gallery__img--banner'
+                  : 'product-gallery__img product-gallery__img--preview'
               }
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25, ease: easeOut }}
               decoding="async"
-              onError={() => markBroken(slide.id)}
+              onError={() => markBroken(active)}
             />
-          </button>
-        ))}
+          </AnimatePresence>
+        </div>
+        {thumbsPlacement === 'inline' && thumbs}
       </div>
-    </div>
+      {thumbsPlacement === 'below' && (
+        <div className="product-gallery__thumbs-row">{thumbs}</div>
+      )}
+    </>
   );
 }

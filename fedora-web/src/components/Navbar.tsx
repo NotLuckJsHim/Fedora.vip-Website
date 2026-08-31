@@ -11,6 +11,7 @@ import { DISCORD_URL } from '../lib/config';
 const links = [
   { name: 'Home', path: '/', icon: Icons.Home, end: true },
   { name: 'Store', path: '/store', icon: Icons.Shop },
+  { name: 'Free', path: '/free', icon: Icons.Gift },
   { name: 'Status', path: '/status', icon: Icons.Pulse },
   { name: 'Reviews', path: '/reviews', icon: Icons.Star },
   { name: 'FAQ', path: '/faq', icon: Icons.Message },
@@ -27,10 +28,8 @@ function navClass(active: boolean, variant: 'pill' | 'mobile' = 'pill') {
   }
 
   return [
-    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-colors sm:px-3',
-    active
-      ? 'bg-brand/15 text-zinc-100'
-      : 'text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200',
+    'nav-pill-link',
+    active ? 'nav-pill-link--active' : '',
   ].join(' ');
 }
 
@@ -87,10 +86,19 @@ function NavbarActions({
 }) {
   return (
     <>
+      <a
+        href={DISCORD_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="nav-icon-btn"
+        aria-label="Discord"
+      >
+        <Icons.Discord size={17} />
+      </a>
       <button
         type="button"
         onClick={openCart}
-        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-brand/30 hover:text-zinc-100"
+        className="nav-icon-btn"
         aria-label={`Cart, ${itemCount} items`}
       >
         <Icons.Shop size={17} />
@@ -98,24 +106,6 @@ function NavbarActions({
           <span className="cart-nav-badge">{itemCount > 9 ? '9+' : itemCount}</span>
         )}
       </button>
-      <a
-        href={DISCORD_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn-ghost hidden shrink-0 items-center gap-2 text-[13px] lg:inline-flex"
-      >
-        <Icons.Message size={16} />
-        Discord
-      </a>
-      <a
-        href={DISCORD_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn-ghost inline-flex shrink-0 items-center lg:hidden"
-        aria-label="Discord"
-      >
-        <Icons.Message size={16} />
-      </a>
       <Link to={dashboardTo} className="btn-primary inline-flex shrink-0 items-center gap-1.5 py-2 text-[13px]">
         {avatarUrl ? (
           <img
@@ -124,16 +114,16 @@ function NavbarActions({
             className="h-5 w-5 rounded-full border border-white/20 object-cover"
           />
         ) : (
-          <Icons.User size={16} />
+          <Icons.Key size={16} />
         )}
-        <span className="hidden sm:inline">{dashboardTo === '/dashboard' ? 'Dashboard' : 'Sign in'}</span>
-        <span className="sm:hidden">{dashboardTo === '/dashboard' ? 'Dash' : 'Login'}</span>
+        <span className="hidden sm:inline">{dashboardTo === '/dashboard' ? 'My keys' : 'Sign in'}</span>
+        <span className="sm:hidden">{dashboardTo === '/dashboard' ? 'Keys' : 'Login'}</span>
       </Link>
       {showMenuButton && (
         <button
           type="button"
           onClick={onMenuToggle}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-400 md:hidden"
+          className="nav-icon-btn md:hidden"
           aria-label="Menu"
         >
           {menuOpen ? <Icons.X size={18} /> : <Icons.Menu size={18} />}
@@ -167,7 +157,7 @@ export default function Navbar() {
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'border-b border-white/[0.06] bg-[#070d1c]/92 backdrop-blur-xl'
+          ? 'border-b border-white/[0.06] bg-[#070d1c]/80 backdrop-blur-xl'
           : 'border-b border-transparent bg-transparent'
       }`}
     >
@@ -232,7 +222,7 @@ export default function Navbar() {
                 Cart{itemCount > 0 ? ` (${itemCount})` : ''}
               </button>
               <a href={DISCORD_URL} className="btn-secondary w-full justify-center">
-                <Icons.Message size={18} />
+                <Icons.Discord size={18} />
                 Discord
               </a>
               <Link to="/dashboard" className="btn-primary w-full justify-center">

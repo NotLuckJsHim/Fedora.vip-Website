@@ -15,18 +15,11 @@ const services: {
   icon: typeof Icons.Code;
 }[] = [
   {
-    name: 'Script Hub',
+    name: 'Fedora Premium',
     detail: 'Script library & loader online',
     status: 'operational',
     uptime: '99.98%',
     icon: Icons.Code,
-  },
-  {
-    name: 'External',
-    detail: 'Loader stable — v2.4.1',
-    status: 'operational',
-    uptime: '99.95%',
-    icon: Icons.Monitor,
   },
   {
     name: 'Key delivery',

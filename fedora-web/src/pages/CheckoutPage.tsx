@@ -8,9 +8,7 @@ import { useCart, useCartLinesWithProducts } from '../context/CartContext';
 import { lineToKomerzaItems } from '../lib/cart';
 import { DISCORD_URL } from '../lib/config';
 import { isKomerzaConfigured, openKomerzaCheckout } from '../lib/komerza';
-import { getProduct, type Product, type ProductId } from '../types';
-
-const ids: ProductId[] = ['script-hub', 'external', 'bundle'];
+import { getProduct, resolveProductId, type Product } from '../types';
 
 function CartOrderSummary() {
   const lines = useCartLinesWithProducts();
@@ -117,10 +115,12 @@ export default function CheckoutPage() {
   const cart = useCart();
   const cartLines = useCartLinesWithProducts();
 
-  const singleProduct =
-    productId && ids.includes(productId as ProductId)
-      ? getProduct(productId as ProductId)
-      : null;
+  const resolvedId = resolveProductId(productId);
+  const singleProduct = resolvedId ? getProduct(resolvedId) : null;
+
+  if (productId && resolvedId && productId !== resolvedId) {
+    return <Navigate to={`/checkout/${resolvedId}`} replace />;
+  }
 
   const isCartMode = !singleProduct;
   const total = isCartMode

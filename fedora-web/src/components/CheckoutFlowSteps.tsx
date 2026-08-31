@@ -4,7 +4,7 @@ const steps = [
   {
     icon: Icons.Shop,
     title: 'Choose product',
-    text: 'Script Hub, External, or the bundle.',
+    text: 'Fedora Premium lifetime license.',
   },
   {
     icon: Icons.Shield,

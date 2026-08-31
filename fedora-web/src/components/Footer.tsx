@@ -8,9 +8,8 @@ const columns = [
     title: 'Products',
     icon: Icons.Shop,
     links: [
-      { label: 'Script Hub', to: '/store#script-hub' },
-      { label: 'External', to: '/store#external' },
-      { label: 'Bundle', to: '/store#bundle' },
+      { label: 'Fedora Premium', to: '/store#premium' },
+      { label: 'Free keys', to: '/free' },
     ],
   },
   {
@@ -33,8 +32,8 @@ export default function Footer() {
           <div>
             <FedoraLogo showWordmark />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">
-              Premium Roblox tools — Script Hub, External, and the full Fedora bundle. Built for
-              players who want speed, stability, and lifetime access.
+              Premium Roblox tools — Fedora Premium with lifetime access. Built for players who
+              want speed, stability, and instant delivery.
             </p>
             <a
               href={DISCORD_URL}

@@ -10,6 +10,7 @@ import { DashboardShell } from './components/dashboard/DashboardShell';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const StorePage = lazy(() => import('./pages/StorePage'));
+const FreePage = lazy(() => import('./pages/FreePage'));
 const StatusPage = lazy(() => import('./pages/StatusPage'));
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
@@ -48,6 +49,7 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/store" element={<StorePage />} />
                 <Route path="/product/:productId" element={<ProductPage />} />
+                <Route path="/free" element={<FreePage />} />
                 <Route path="/status" element={<StatusPage />} />
                 <Route path="/reviews" element={<ReviewsPage />} />
                 <Route path="/faq" element={<FaqPage />} />

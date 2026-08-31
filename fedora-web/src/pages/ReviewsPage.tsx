@@ -5,7 +5,7 @@ import { PageHeader, PageShell } from '../components/ui/PageShell';
 import { DISCORD_URL } from '../lib/config';
 import { easeOut } from '../lib/motion';
 
-type ProductTag = 'hub' | 'external' | 'bundle';
+type ProductTag = 'premium';
 
 const reviews: {
   name: string;
@@ -17,44 +17,44 @@ const reviews: {
 }[] = [
   {
     name: 'Phantom',
-    role: 'Bundle owner',
-    tag: 'bundle',
-    text: 'Worth every penny. External is smooth and the hub gets updates constantly.',
+    role: 'Premium owner',
+    tag: 'premium',
+    text: 'Worth every penny. Runs smooth and updates come constantly.',
     initial: 'P',
     featured: true,
   },
   {
     name: 'Slate',
-    role: 'Script Hub',
-    tag: 'hub',
+    role: 'Premium owner',
+    tag: 'premium',
     text: 'Instant key, clean loader, no drama. Site looks professional too.',
     initial: 'S',
   },
   {
     name: 'Vex',
-    role: 'External',
-    tag: 'external',
+    role: 'Premium owner',
+    tag: 'premium',
     text: 'Support on Discord is fast. Fedora feels like a real brand, not a random paste.',
     initial: 'V',
   },
   {
     name: 'Aria',
-    role: 'Bundle owner',
-    tag: 'bundle',
-    text: 'Bundle pricing is fair. Saved money vs buying both separately.',
+    role: 'Premium owner',
+    tag: 'premium',
+    text: 'Great value for a lifetime license. Everything I need in one product.',
     initial: 'A',
   },
   {
     name: 'Dusk',
-    role: 'Script Hub',
-    tag: 'hub',
+    role: 'Premium owner',
+    tag: 'premium',
     text: 'Scripts are organized well. Easy to find what I need every patch.',
     initial: 'D',
   },
   {
     name: 'Rune',
-    role: 'External',
-    tag: 'external',
+    role: 'Premium owner',
+    tag: 'premium',
     text: 'Stable on my setup. Updates are pushed quickly when Roblox patches.',
     initial: 'R',
   },
@@ -75,9 +75,7 @@ const ratingBreakdown = [
 ];
 
 const tagLabel: Record<ProductTag, string> = {
-  hub: 'Script Hub',
-  external: 'External',
-  bundle: 'Bundle',
+  premium: 'Premium',
 };
 
 function StarRow({ count = 5, size = 16 }: { count?: number; size?: number }) {
@@ -149,7 +147,7 @@ export default function ReviewsPage() {
                 What buyers <span className="text-gradient-brand">are saying</span>
               </>
             }
-            description="Real feedback from Script Hub, External, and bundle customers."
+            description="Real feedback from Fedora Premium customers."
             align="center"
             className="mx-auto max-w-2xl text-center"
           />
@@ -239,7 +237,7 @@ export default function ReviewsPage() {
             <div>
               <p className="font-display text-base font-semibold text-zinc-100">Ready to join them?</p>
               <p className="mt-1 text-sm text-zinc-500">
-                Lifetime Script Hub, External, or the bundle — instant key delivery after checkout.
+                Fedora Premium — instant key delivery after checkout.
               </p>
             </div>
             <Link to="/store" className="btn-primary shrink-0 gap-2">

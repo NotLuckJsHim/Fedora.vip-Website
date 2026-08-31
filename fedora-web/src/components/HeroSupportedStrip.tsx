@@ -33,7 +33,7 @@ export function HeroSupportedStrip() {
         </div>
       </div>
 
-      <Link to="/product/script-hub" className="hero-games-scroll__cta">
+      <Link to="/product/premium" className="hero-games-scroll__cta">
         <Icons.Code size={16} className="text-brand" />
         See all supported games
         <Icons.ArrowRight size={15} />

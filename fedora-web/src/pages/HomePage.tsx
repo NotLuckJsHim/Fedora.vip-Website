@@ -9,45 +9,45 @@ import { PRODUCTS, getProduct } from '../types';
 import { easeOut } from '../lib/motion';
 import { DISCORD_URL } from '../lib/config';
 
-const bundle = getProduct('bundle');
+const premium = getProduct('premium');
 
 const features = [
   {
     icon: Icons.Code,
-    title: 'Script Hub',
+    title: 'Script library',
     text: 'Curated scripts, fast execution, and frequent meta updates.',
   },
   {
-    icon: Icons.Monitor,
-    title: 'External',
-    text: 'Stable external build with low latency and clean loader flow.',
-  },
-  {
-    icon: Icons.Layers,
-    title: 'Bundle savings',
-    text: 'Get both products for $14.99 — save $5 vs buying separately.',
+    icon: Icons.Zap,
+    title: 'Instant delivery',
+    text: 'Keys land in your email and dashboard right after checkout.',
   },
   {
     icon: Icons.Shield,
     title: 'Secure checkout',
-    text: 'Instant delivery after purchase. Keys sent to your email.',
+    text: 'Lifetime license with secure authentication and account protection.',
+  },
+  {
+    icon: Icons.Message,
+    title: 'Priority support',
+    text: 'Discord tickets answered in under 15 minutes on average.',
   },
 ];
 
 const reviews = [
   {
     name: 'Nova',
-    text: 'Fedora bundle is insane value. External runs smooth and hub updates are fast.',
+    text: 'Fedora Premium is insane value. Runs smooth and updates are fast.',
     initial: 'N',
   },
   {
     name: 'Kyro',
-    text: 'Clean site, instant key, no hassle. Best $15 I spent on Roblox tools.',
+    text: 'Clean site, instant key, no hassle. Best $10 I spent on Roblox tools.',
     initial: 'K',
   },
   {
     name: 'Mira',
-    text: 'Support answered in minutes on Discord. Script hub has everything I need.',
+    text: 'Support answered in minutes on Discord. Premium has everything I need.',
     initial: 'M',
   },
 ];
@@ -55,15 +55,15 @@ const reviews = [
 const faqs = [
   {
     q: 'What do I get with lifetime access?',
-    a: 'One payment unlocks the product forever — including future updates for that tier.',
+    a: 'One payment unlocks Fedora Premium forever — including future updates.',
   },
   {
     q: 'How fast is delivery?',
     a: 'Keys are delivered instantly after checkout. Check your email or Discord.',
   },
   {
-    q: 'Can I upgrade to the bundle later?',
-    a: 'Open a ticket on Discord with your order ID and we will help you upgrade.',
+    q: 'What games are supported?',
+    a: 'Fedora Premium supports 12+ popular Roblox games with regular script updates.',
   },
 ];
 
@@ -86,7 +86,7 @@ export default function HomePage() {
               <span className="badge-hero">
                 <span className="badge-dot" />
                 <span className="text-gradient-brand font-semibold">Fedora.vip</span>
-                <span className="text-zinc-400">Script Hub · External · Bundle</span>
+                <span className="text-zinc-400">Premium</span>
               </span>
             </motion.div>
 
@@ -107,8 +107,8 @@ export default function HomePage() {
               transition={{ delay: 0.14, duration: 0.5, ease: easeOut }}
               className="mx-auto mt-6 max-w-lg text-[16px] leading-relaxed text-zinc-400"
             >
-              Script Hub and External — built for Roblox. Lifetime access, instant checkout, keys
-              in your dashboard.
+              Fedora Premium — built for Roblox. Lifetime access, instant checkout, keys in your
+              dashboard.
             </motion.p>
 
             <motion.div
@@ -118,9 +118,9 @@ export default function HomePage() {
               className="mt-9 flex flex-wrap items-center justify-center gap-3"
             >
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                <Link to="/store" className="btn-primary">
+                <Link to={`/product/${premium.id}`} className="btn-primary">
                   <Icons.Shop size={18} />
-                  Browse store
+                  Get Premium — ${premium.price.toFixed(2)}
                   <Icons.ArrowRight size={16} />
                 </Link>
               </motion.div>
@@ -162,13 +162,13 @@ export default function HomePage() {
               <Icons.Shop size={14} className="text-brand" />
               Store
             </p>
-            <h2 className="section-title mt-2">Choose your Fedora tier</h2>
+            <h2 className="section-title mt-2">Fedora Premium</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-500">
-              Lifetime licenses. No subscriptions. Bundle saves you $5.
+              One lifetime license. No subscriptions.
             </p>
           </motion.div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="mx-auto grid max-w-md gap-5">
             {PRODUCTS.map((product, i) => (
               <motion.div
                 key={product.id}
@@ -179,22 +179,18 @@ export default function HomePage() {
               >
                 <Link
                   to={`/product/${product.id}`}
-                  className={`card card-interactive group block h-full overflow-hidden ${
-                    product.featured ? 'ring-1 ring-brand/40 shadow-glow-sm' : ''
-                  }`}
+                  className="card card-interactive group block h-full overflow-hidden ring-1 ring-brand/40 shadow-glow-sm"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-sky-950/80 via-surface-card to-surface">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(56,189,248,0.25),transparent_55%)]" />
+                  <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-sky-950/80 via-surface-card to-surface">
                     <img
-                      src="/fedora-logo-nobg.png"
-                      alt=""
-                      className="absolute bottom-4 right-4 h-20 w-auto opacity-40 transition group-hover:opacity-70"
+                      src={product.media.banner}
+                      alt={product.name}
+                      className="absolute inset-0 h-full w-full object-cover object-center transition group-hover:scale-[1.02]"
+                      onError={(e) => {
+                        e.currentTarget.src = '/fedora-logo-nobg.png';
+                      }}
                     />
-                    {product.featured && (
-                      <span className="absolute left-3 top-3 rounded-md border border-brand/40 bg-brand/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-sky-100">
-                        Best value
-                      </span>
-                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3 rounded-xl border border-white/10 bg-black/50 px-3 py-2 backdrop-blur-md">
                       <p className="text-lg font-bold text-white">${product.price.toFixed(2)}</p>
                       {product.compareAt && (
@@ -243,12 +239,12 @@ export default function HomePage() {
                 <Icons.Star size={14} className="text-brand" />
                 Featured
               </p>
-              <h2 className="section-title mt-2">{bundle.name}</h2>
+              <h2 className="section-title mt-2">{premium.name}</h2>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-zinc-500">
-                {bundle.description} Everything in one lifetime key.
+                {premium.description}
               </p>
               <ul className="mt-8 space-y-3">
-                {bundle.perks.map((text) => (
+                {premium.perks.map((text) => (
                   <li key={text} className="flex items-center gap-3 text-sm text-zinc-400">
                     <span className="icon-box-sm">
                       <Icons.Check size={16} />
@@ -257,9 +253,9 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-              <Link to={`/product/${bundle.id}`} className="btn-primary mt-8 inline-flex">
-                <Icons.Layers size={18} />
-                View bundle — ${bundle.price.toFixed(2)}
+              <Link to={`/product/${premium.id}`} className="btn-primary mt-8 inline-flex">
+                <Icons.Shop size={18} />
+                Get Premium — ${premium.price.toFixed(2)}
               </Link>
             </motion.div>
             <motion.div
@@ -269,9 +265,12 @@ export default function HomePage() {
               className="card overflow-hidden p-2"
             >
               <img
-                src="/fedora-logo-bg.png"
-                alt={bundle.name}
+                src={premium.media.banner}
+                alt={premium.name}
                 className="w-full rounded-xl object-cover"
+                onError={(e) => {
+                  e.currentTarget.src = '/fedora-logo-nobg.png';
+                }}
               />
             </motion.div>
           </div>
@@ -417,12 +416,12 @@ export default function HomePage() {
               Ready to <span className="text-gradient-brand">upgrade your stack</span>?
             </h2>
             <p className="mx-auto mt-3 max-w-md text-sm text-zinc-500">
-              Pick Script Hub, External, or the bundle. Lifetime access starts at $9.99.
+              Fedora Premium — lifetime access for ${premium.price.toFixed(2)}.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link to="/store" className="btn-primary">
+              <Link to={`/product/${premium.id}`} className="btn-primary">
                 <Icons.Shop size={18} />
-                Open store
+                Get Premium
               </Link>
               <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                 <Icons.Message size={18} />

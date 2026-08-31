@@ -75,7 +75,7 @@ export function CartDrawer() {
                     <Icons.Shop size={26} />
                   </span>
                   <p className="mt-4 text-sm font-medium text-zinc-300">Your cart is empty</p>
-                  <p className="mt-1 text-xs text-zinc-500">Add Script Hub, External, or the bundle.</p>
+                  <p className="mt-1 text-xs text-zinc-500">Add Fedora Premium to get started.</p>
                   <Link to="/store" onClick={closeCart} className="btn-primary mt-6 inline-flex">
                     Browse store
                   </Link>
