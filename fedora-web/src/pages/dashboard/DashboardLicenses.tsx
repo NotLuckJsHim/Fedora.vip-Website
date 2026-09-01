@@ -63,7 +63,7 @@ export default function DashboardLicenses() {
       {!loading && !error && rows.length === 0 && (
         <div className="dash-empty">
           <span className="dash-empty__icon">
-            <Icons.Key size={28} />
+            <Icons.License size={28} />
           </span>
           <p className="dash-empty__title">No keys yet</p>
           <p className="dash-empty__text">

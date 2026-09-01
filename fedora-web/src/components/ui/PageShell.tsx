@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { motion } from 'framer-motion';
 
 interface PageShellProps {
   children: ReactNode;
@@ -47,19 +48,41 @@ export function PageHeader({
   const alignClass = align === 'center' ? 'text-center mx-auto' : '';
 
   return (
-    <header className={`mb-14 max-w-2xl ${alignClass} ${className}`}>
+    <motion.header
+      className={`mb-14 max-w-2xl ${alignClass} ${className}`}
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+    >
       {eyebrow && (
-        <p className={`section-label mb-3 ${align === 'center' ? 'justify-center' : ''}`}>
+        <motion.p
+          className={`section-label mb-3 ${align === 'center' ? 'justify-center' : ''}`}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+        >
           {eyebrowIcon}
           {eyebrow}
-        </p>
+        </motion.p>
       )}
-      <h1 className="font-display text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl">
+      <motion.h1
+        className="font-display text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+      >
         {title}
-      </h1>
+      </motion.h1>
       {description && (
-        <p className="mt-4 text-[15px] leading-relaxed text-zinc-500">{description}</p>
+        <motion.p
+          className="mt-4 text-[15px] leading-relaxed text-zinc-500"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {description}
+        </motion.p>
       )}
-    </header>
+    </motion.header>
   );
 }

@@ -116,37 +116,42 @@ export default function StorePage() {
               />
             </label>
 
-            <div className="store-browse__filter-groups">
-              <div className="store-browse__filter-group">
-                <span className="store-browse__filter-label">Price</span>
-                {priceFilters.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setPriceFilter(item.id)}
-                    className={`store-browse__chip ${priceFilter === item.id ? 'store-browse__chip--active' : ''}`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            <div className="store-browse__toolbar-filters">
+              <div className="store-browse__filter-groups">
+                <div className="store-browse__filter-group">
+                  <span className="store-browse__filter-label">Price</span>
+                  {priceFilters.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setPriceFilter(item.id)}
+                      className={`store-browse__chip ${priceFilter === item.id ? 'store-browse__chip--active' : ''}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="store-browse__filter-group">
+                  <span className="store-browse__filter-label">Status</span>
+                  {statusFilters.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setStatusFilter(item.id)}
+                      className={[
+                        'store-browse__chip',
+                        item.id !== 'all' ? `store-browse__chip--${item.id}` : '',
+                        statusFilter === item.id ? 'store-browse__chip--active' : '',
+                      ].join(' ')}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="store-browse__filter-group">
-                <span className="store-browse__filter-label">Status</span>
-                {statusFilters.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setStatusFilter(item.id)}
-                    className={`store-browse__chip ${statusFilter === item.id ? 'store-browse__chip--active' : ''}`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="store-browse__controls">
+              <div className="store-browse__controls">
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortOption)}
@@ -178,6 +183,7 @@ export default function StorePage() {
                   <Icons.List size={16} />
                 </button>
               </div>
+            </div>
             </div>
           </div>
 

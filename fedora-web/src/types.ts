@@ -30,20 +30,7 @@ export interface Product {
   };
 }
 
-export const POPULAR_GAMES = [
-  'Blox Fruits',
-  'Da Hood',
-  'Rivals',
-  'DOORS',
-  'BedWars',
-  'Blade Ball',
-  'Arsenal',
-  'Pet Sim 99',
-  'The Strongest Battlegrounds',
-  'Deepwoken',
-  'Fisch',
-  'Grow a Garden',
-] as const;
+export const POPULAR_GAMES = ['Anime Expeditions'] as const;
 
 export const PRODUCTS: Product[] = [
   {

@@ -11,7 +11,7 @@ export function CartDrawer() {
   function goCheckout() {
     if (itemCount === 0) return;
     closeCart();
-    navigate('/checkout');
+    navigate('/product/premium?checkout=cart');
   }
 
   return (
@@ -55,13 +55,16 @@ export function CartDrawer() {
             aria-label="Shopping cart"
           >
             <header className="cart-drawer__head">
-              <h2 className="font-display text-lg font-bold text-zinc-50">
-                Cart ({itemCount})
-              </h2>
+              <div>
+                <h2 className="font-display text-lg font-bold text-zinc-50">Your cart</h2>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  {itemCount} item{itemCount === 1 ? '' : 's'}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={closeCart}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-400 transition-colors hover:text-zinc-100"
+                className="nav-icon-btn"
                 aria-label="Close"
               >
                 <Icons.X size={18} />
@@ -87,28 +90,29 @@ export function CartDrawer() {
                       <Link
                         to={`/product/${id}`}
                         onClick={closeCart}
-                        className="cart-line__thumb"
+                        className="cart-line__link"
                       >
-                        <img src="/fedora-logo-nobg.png" alt="" />
+                        <div className="cart-line__media">
+                          <img
+                            src={product.media.banner}
+                            alt=""
+                            className="cart-line__banner"
+                            onError={(e) => {
+                              e.currentTarget.src = '/fedora-logo-nobg.png';
+                            }}
+                          />
+                          <div className="cart-line__shade" aria-hidden />
+                          <div className="cart-line__panel">
+                            <div className="cart-line__info">
+                              <p className="cart-line__name">{product.name}</p>
+                              <p className="cart-line__meta">{product.tagline}</p>
+                              <p className="cart-line__price">${product.price.toFixed(2)}</p>
+                            </div>
+                          </div>
+                        </div>
                       </Link>
-                      <div className="cart-line__body">
-                        <Link
-                          to={`/product/${id}`}
-                          onClick={closeCart}
-                          className="text-sm font-semibold text-zinc-100 hover:text-brand"
-                        >
-                          {product.name}
-                        </Link>
-                        <p className="text-xs text-zinc-500">{product.tagline}</p>
-                        <p className="mt-1 text-sm font-bold text-zinc-200">
-                          ${(product.price * qty).toFixed(2)}
-                          {qty > 1 && (
-                            <span className="font-normal text-zinc-500">
-                              {' '}
-                              · ${product.price.toFixed(2)} each
-                            </span>
-                          )}
-                        </p>
+
+                      <div className="cart-line__actions">
                         <div className="cart-line__qty">
                           <button
                             type="button"
@@ -126,15 +130,16 @@ export function CartDrawer() {
                             +
                           </button>
                         </div>
+                        <p className="cart-line__total">${(product.price * qty).toFixed(2)}</p>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(id)}
+                          className="cart-line__remove"
+                          aria-label={`Remove ${product.name}`}
+                        >
+                          <Icons.X size={15} />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(id)}
-                        className="cart-line__remove"
-                        aria-label={`Remove ${product.name}`}
-                      >
-                        <Icons.X size={16} />
-                      </button>
                     </li>
                   ))}
                 </ul>
@@ -150,7 +155,7 @@ export function CartDrawer() {
                   </div>
                   <div className="mt-1 flex justify-between text-base font-semibold text-zinc-100">
                     <span>Total</span>
-                    <span className="font-display text-xl">${subtotal.toFixed(2)}</span>
+                    <span className="font-display text-xl text-brand">${subtotal.toFixed(2)}</span>
                   </div>
                 </div>
                 <button type="button" onClick={goCheckout} className="btn-primary w-full justify-center py-3">

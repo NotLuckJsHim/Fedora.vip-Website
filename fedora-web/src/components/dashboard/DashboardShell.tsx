@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 const nav = [
   { to: '/dashboard', label: 'Overview', icon: Icons.Home, end: true },
   { to: '/dashboard/orders', label: 'Orders', icon: Icons.Package },
-  { to: '/dashboard/licenses', label: 'Licenses', icon: Icons.Key },
+  { to: '/dashboard/licenses', label: 'Licenses', icon: Icons.License },
   { to: '/dashboard/chat', label: 'Chat', icon: Icons.Message },
   { to: '/dashboard/profile', label: 'Profile', icon: Icons.User },
 ];

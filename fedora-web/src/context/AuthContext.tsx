@@ -43,6 +43,7 @@ type AuthContextValue = {
   isDiscord: boolean;
   signUp: (email: string, password: string, displayName?: string) => Promise<SignUpResult>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInAsGuest: () => void;
   signInWithDiscord: (postLoginPath?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -53,6 +54,35 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const GUEST_SESSION_KEY = 'fedora_guest_session';
+
+function createGuestUser(): AuthUser {
+  return {
+    id: 'guest-local',
+    email: 'guest@fedora.vip',
+    displayName: 'Guest',
+    avatarUrl: null,
+    provider: 'email',
+  };
+}
+
+function readGuestUser(): AuthUser | null {
+  try {
+    if (localStorage.getItem(GUEST_SESSION_KEY) === '1') return createGuestUser();
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function clearGuestSession(): void {
+  try {
+    localStorage.removeItem(GUEST_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function mapDiscordSession(session: FedoraDiscordSession): AuthUser {
   return {
@@ -92,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
   const [discordSession, setDiscordSession] = useState<FedoraDiscordSession | null>(null);
+  const [guestUser, setGuestUser] = useState<AuthUser | null>(() => readGuestUser());
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const syncAuthFromStorage = useCallback(() => {
@@ -101,8 +132,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const authUser = useMemo<AuthUser | null>(() => {
     if (supabaseUser) return mapSupabaseUser(supabaseUser);
     if (discordSession) return mapDiscordSession(discordSession);
+    if (guestUser) return guestUser;
     return null;
-  }, [supabaseUser, discordSession]);
+  }, [supabaseUser, discordSession, guestUser]);
 
   const refreshProfile = useCallback(async () => {
     if (!supabaseUser?.id) {
@@ -201,6 +233,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     clearDiscordSession();
     setDiscordSession(null);
+    clearGuestSession();
+    setGuestUser(null);
 
     const { error } = await supabase.auth.signInWithPassword({
       email: normalizeEmail(email),
@@ -209,7 +243,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error ? mapAuthErrorMessage(error.message) : null };
   }, []);
 
+  const signInAsGuest = useCallback(() => {
+    localStorage.setItem(GUEST_SESSION_KEY, '1');
+    setGuestUser(createGuestUser());
+  }, []);
+
   const signInWithDiscord = useCallback(async (postLoginPath = '/dashboard') => {
+    clearGuestSession();
+    setGuestUser(null);
     if (supabase) {
       await supabase.auth.signOut();
     }
@@ -219,6 +260,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    clearGuestSession();
+    setGuestUser(null);
     clearDiscordSession();
     setDiscordSession(null);
     if (supabase) {
@@ -303,6 +346,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isDiscord: Boolean(discordSession && !supabaseUser),
       signUp,
       signIn,
+      signInAsGuest,
       signInWithDiscord,
       signOut,
       refreshProfile,
@@ -318,6 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabaseUser,
       signUp,
       signIn,
+      signInAsGuest,
       signInWithDiscord,
       signOut,
       refreshProfile,

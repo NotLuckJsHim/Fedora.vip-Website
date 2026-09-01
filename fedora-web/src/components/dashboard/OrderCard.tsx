@@ -187,7 +187,7 @@ export function OrderCard({ order, index }: OrderCardProps) {
         {order.licenseKeys.length > 0 && (
           <section className="order-card__section order-card__section--keys">
             <h4 className="order-card__section-title">
-              <Icons.Key size={14} />
+              <Icons.License size={14} />
               License keys
             </h4>
             {order.licenseKeys.map((key) => (

@@ -47,7 +47,7 @@ export function LicenseKeyCard({ row, product, copied, onCopy, index }: LicenseK
           Active
         </span>
         <div className="absolute bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-xl border border-brand/35 bg-black/55 shadow-lg backdrop-blur-md">
-          <Icons.Key size={22} className="text-brand" />
+          <Icons.License size={22} className="text-brand" />
         </div>
       </div>
 

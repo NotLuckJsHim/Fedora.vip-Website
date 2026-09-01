@@ -1,5 +1,7 @@
 import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { pageTransition } from './lib/motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
@@ -29,23 +31,26 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageLoading() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
+    <motion.div
+      className="flex min-h-[50vh] items-center justify-center"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
+    >
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-    </div>
+    </motion.div>
   );
 }
 
-export default function App() {
+function AppRoutes() {
+  const location = useLocation();
+
   return (
-    <AuthProvider>
-      <CartProvider>
-        <SiteBackground />
-        <div className="relative z-[1]">
-          <Navbar />
-          <CartDrawer />
-          <main>
-            <Suspense fallback={<PageLoading />}>
-              <Routes>
+    <AnimatePresence mode="wait">
+      <motion.div key={location.pathname} {...pageTransition} className="min-h-0">
+        <Suspense fallback={<PageLoading />}>
+          <Routes location={location}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/store" element={<StorePage />} />
                 <Route path="/product/:productId" element={<ProductPage />} />
@@ -69,8 +74,23 @@ export default function App() {
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/checkout/:productId" element={<CheckoutPage />} />
                 <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
+          </Routes>
+        </Suspense>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <CartProvider>
+        <SiteBackground />
+        <div className="relative z-[1]">
+          <Navbar />
+          <CartDrawer />
+          <main>
+            <AppRoutes />
           </main>
           <Footer />
         </div>

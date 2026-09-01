@@ -31,7 +31,7 @@ export default function DashboardOverview() {
       label: 'License keys',
       value: orderCount === null ? '—' : String(licenseCount),
       to: '/dashboard/licenses',
-      icon: Icons.Key,
+      icon: Icons.License,
       hint: 'Delivered from checkout',
     },
     {
@@ -45,7 +45,7 @@ export default function DashboardOverview() {
 
   const actions = [
     { to: '/dashboard/orders', label: 'View orders', desc: 'Receipts & delivery', icon: Icons.Package },
-    { to: '/dashboard/licenses', label: 'License keys', desc: 'Copy in one click', icon: Icons.Key },
+    { to: '/dashboard/licenses', label: 'License keys', desc: 'Copy in one click', icon: Icons.License },
     { to: '/dashboard/chat', label: 'Chat', desc: '#general with clients', icon: Icons.Message },
     { to: '/dashboard/profile', label: 'Edit profile', desc: 'Name & avatar', icon: Icons.User },
   ];

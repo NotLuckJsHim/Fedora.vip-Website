@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Icons } from '../components/Icons';
-import { ConfigNotice } from '../components/auth/ConfigNotice';
 import { PageShell } from '../components/ui/PageShell';
 import { useAuth } from '../context/AuthContext';
 import { easeOut } from '../lib/motion';
@@ -10,7 +9,7 @@ import { easeOut } from '../lib/motion';
 export default function AuthPage() {
   const location = useLocation();
   const isSignup = location.pathname === '/signup';
-  const { configured, loading, user, signUp, signIn, signInWithDiscord } = useAuth();
+  const { loading, user, signUp, signInAsGuest, signInWithDiscord } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,12 +69,9 @@ export default function AuthPage() {
       return;
     }
 
-    const { error: err } = await signIn(email, password);
+    // Sign-in is bypassed for now — drop straight into the dashboard as a guest.
+    signInAsGuest();
     setSubmitting(false);
-    if (err) {
-      setError(err);
-      return;
-    }
   };
 
   const handleDiscord = async () => {
@@ -92,15 +88,12 @@ export default function AuthPage() {
     <PageShell>
       <section className="auth-page pt-28 pb-24 sm:pt-36 sm:pb-32">
         <div className="container-main">
-          {!configured ? (
-            <ConfigNotice />
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: easeOut }}
-              className="auth-card mx-auto max-w-md"
-            >
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: easeOut }}
+            className="auth-card mx-auto max-w-md"
+          >
               <div className="auth-card__glow" aria-hidden />
               <div className="auth-card__inner">
                 <div className="text-center">
@@ -155,7 +148,7 @@ export default function AuthPage() {
                       <input
                         className="input auth-field__input"
                         type="email"
-                        required
+                        required={isSignup}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@email.com"
@@ -172,12 +165,12 @@ export default function AuthPage() {
                       <input
                         className="input auth-field__input"
                         type="password"
-                        required
+                        required={isSignup}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
                         autoComplete={isSignup ? 'new-password' : 'current-password'}
-                        minLength={8}
+                        minLength={isSignup ? 8 : undefined}
                         maxLength={128}
                       />
                     </div>
@@ -218,9 +211,8 @@ export default function AuthPage() {
                     </>
                   )}
                 </p>
-              </div>
-            </motion.div>
-          )}
+            </div>
+          </motion.div>
         </div>
       </section>
     </PageShell>

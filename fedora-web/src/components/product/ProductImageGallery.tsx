@@ -76,7 +76,10 @@ export function ProductImageGallery({
     <>
       <div className={`product-gallery ${thumbsPlacement === 'below' ? 'product-gallery--hero' : ''}`}>
         <div className="product-gallery__main">
-          <span className="product-stock-badge">Updated</span>
+          <span className="store-product-card__status store-product-card__status--updated product-gallery__status">
+            <span className="store-product-card__status-dot" aria-hidden />
+            Updated
+          </span>
           <AnimatePresence mode="wait">
             <motion.img
               key={`${active}-${srcFor(active)}`}

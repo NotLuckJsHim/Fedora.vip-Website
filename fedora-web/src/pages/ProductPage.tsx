@@ -1,19 +1,55 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { CheckoutModal } from '../components/checkout/CheckoutModal';
 import { ProductImageGallery } from '../components/product/ProductImageGallery';
 import { SupportedGamesGrid } from '../components/product/SupportedGamesGrid';
 import { Icons } from '../components/Icons';
 import { PageShell } from '../components/ui/PageShell';
-import { useCart } from '../context/CartContext';
+import { useCart, useCartLinesWithProducts } from '../context/CartContext';
+import { lineToKomerzaItems } from '../lib/cart';
 import { DISCORD_URL } from '../lib/config';
-import { easeOut } from '../lib/motion';
+import { isKomerzaConfigured, openKomerzaCheckout } from '../lib/komerza';
+import {
+  fadeUpItem,
+  springSoft,
+  stagger,
+  staggerSlow,
+  viewport,
+} from '../lib/motion';
 import { getProduct, resolveProductId } from '../types';
+
+const trustItems = [
+  { icon: Icons.Zap, label: 'Instant key delivery' },
+  { icon: Icons.Shield, label: 'Secure checkout' },
+  { icon: Icons.License, label: 'Lifetime license' },
+  { icon: Icons.Message, label: 'Discord support' },
+];
 
 export default function ProductPage() {
   const { productId } = useParams<{ productId: string }>();
-  const { addItem } = useCart();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { addItem, lines: cartLinesRaw } = useCart();
+  const cartLines = useCartLinesWithProducts();
+
   const resolvedId = resolveProductId(productId);
   const product = resolvedId ? getProduct(resolvedId) : null;
+
+  const checkoutMode = searchParams.get('checkout');
+  const checkoutOpen = checkoutMode === '1' || checkoutMode === 'cart';
+  const isCartCheckout = checkoutMode === 'cart';
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const closeCheckout = useCallback(() => {
+    setSearchParams({}, { replace: true });
+    setError('');
+  }, [setSearchParams]);
+
+  const openCheckout = useCallback(() => {
+    setSearchParams({ checkout: '1' }, { replace: true });
+  }, [setSearchParams]);
 
   if (!product) {
     return <Navigate to="/store" replace />;
@@ -22,169 +58,285 @@ export default function ProductPage() {
   if (productId && productId !== product.id) {
     return <Navigate to={`/product/${product.id}`} replace />;
   }
+
   const savings = product.compareAt - product.price;
+  const discount = Math.round((savings / product.compareAt) * 100);
+
+  const checkoutTotal = isCartCheckout
+    ? cartLines.reduce((sum, l) => sum + l.product.price * l.qty, 0)
+    : product.price;
+
+  const checkoutTitle = isCartCheckout
+    ? `Cart · ${cartLines.length} item${cartLines.length === 1 ? '' : 's'}`
+    : product.name;
+
+  const checkoutSubtitle = isCartCheckout
+    ? cartLines.map((l) => l.product.name).join(', ')
+    : `${product.tagline} · Lifetime key`;
+
+  const komerzaItems = isCartCheckout
+    ? lineToKomerzaItems(cartLinesRaw)
+    : [
+        {
+          productId: product.komerza.productId,
+          variantId: product.komerza.variantId,
+          quantity: 1,
+        },
+      ];
+
+  const komerzaReady =
+    komerzaItems.length > 0 &&
+    (isCartCheckout
+      ? komerzaItems.length === cartLines.length
+      : isKomerzaConfigured(product.komerza.productId, product.komerza.variantId));
+
+  const missingKomerza = isCartCheckout && komerzaItems.length < cartLines.length;
+
+  async function handleCheckout(_email: string) {
+    if (!komerzaReady) {
+      setError(
+        missingKomerza
+          ? 'Some cart items are missing Komerza IDs.'
+          : 'Checkout is not configured yet.',
+      );
+      return;
+    }
+
+    setError('');
+    setLoading(true);
+
+    try {
+      const result = await openKomerzaCheckout({
+        items: komerzaItems,
+        theme: 'dark',
+      });
+
+      if (result && 'success' in result && result.success === false) {
+        setError(result.message ?? 'Checkout could not be started.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open checkout.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <PageShell>
-      <section className="product-hero-band pt-28 pb-10 sm:pt-32 sm:pb-12">
-        <div className="container-main">
-          <nav className="product-crumb-nav">
-            <Link to="/" className="transition-colors hover:text-zinc-200">
-              Home
-            </Link>
-            <Icons.ArrowRight size={12} className="opacity-40" />
-            <Link to="/store" className="transition-colors hover:text-zinc-200">
-              Store
-            </Link>
-            <Icons.ArrowRight size={12} className="opacity-40" />
-            <span className="font-medium text-zinc-200">{product.name}</span>
-          </nav>
+      <section className={`product-page pt-28 pb-20 sm:pt-32 sm:pb-28 ${checkoutOpen ? 'product-page--dimmed' : ''}`}>
+        <div className="product-page__bg" aria-hidden />
 
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
+        <div className="container-main relative z-[1]">
+          <motion.nav
+            className="product-page__crumbs"
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: easeOut }}
-            className="product-hero-grid mt-8"
+            transition={{ duration: 0.4 }}
           >
-            <div className="product-hero-banner-box">
-              <ProductImageGallery product={product} thumbsPlacement="below" />
-            </div>
+            <Link to="/">Home</Link>
+            <Icons.ArrowRight size={12} className="opacity-40" />
+            <Link to="/store">Store</Link>
+            <Icons.ArrowRight size={12} className="opacity-40" />
+            <span>{product.name}</span>
+          </motion.nav>
 
-            <aside className="product-buy-panel">
-              {product.featured && savings > 0 && (
-                <span className="product-save-badge">
-                  <Icons.Star size={12} />
-                  Save ${savings.toFixed(2)}
-                </span>
+          <div className="product-page__layout mt-8">
+            <motion.div
+              className="product-page__main"
+              variants={staggerSlow}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.div variants={fadeUpItem} className="product-page__media">
+                <ProductImageGallery product={product} thumbsPlacement="below" />
+              </motion.div>
+
+              <motion.div variants={fadeUpItem} className="product-page__intro">
+                <div className="product-page__intro-top">
+                  <span className="product-page__tag">
+                    <Icons.License size={12} />
+                    {product.tagline}
+                  </span>
+                  <span className="product-page__intro-rating">
+                    <span className="product-page__intro-stars">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Icons.Star key={i} size={13} />
+                      ))}
+                    </span>
+                    <strong>4.9</strong>
+                    <span>· 300+ sold</span>
+                  </span>
+                </div>
+
+                <h1 className="product-page__title">{product.name}</h1>
+                <p className="product-page__desc">{product.description}</p>
+
+                <ul className="product-page__highlights">
+                  {product.highlights.map((item) => (
+                    <li key={item}>
+                      <span className="product-page__highlight-icon">
+                        <Icons.Check size={14} />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+
+              {product.showSupportedGames && (
+                <motion.div variants={fadeUpItem}>
+                  <SupportedGamesGrid />
+                </motion.div>
               )}
 
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand">
-                {product.tagline}
-              </p>
-              <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl">
-                {product.name}
-              </h1>
-
-              <div className="product-price-row mt-4">
-                <p className="product-price">${product.price.toFixed(2)}</p>
-                <p className="product-price-compare">${product.compareAt.toFixed(2)}</p>
-                <span className="product-price-note">one-time · lifetime</span>
-              </div>
-
-              <p className="mt-4 text-sm leading-relaxed text-zinc-400">{product.description}</p>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                <span className="pill pill-active pill-with-icon">
-                  <Icons.Zap size={13} className="pill-icon" aria-hidden />
-                  Instant delivery
-                </span>
-                <span className="pill pill-with-icon">
-                  <Icons.Shield size={13} className="pill-icon" aria-hidden />
-                  Secure checkout
-                </span>
-                <span className="pill pill-with-icon">
-                  <Icons.Shop size={13} className="pill-icon" aria-hidden />
-                  Komerza
-                </span>
-              </div>
-
-              <ul className="product-features mt-6">
-                {product.highlights.map((item) => (
-                  <li key={item}>
-                    <Icons.Check size={14} className="text-brand" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="product-cta-stack mt-8">
-                <Link
-                  to={`/checkout/${product.id}`}
-                  className="btn-primary w-full justify-center py-3.5 text-base"
+              <motion.div variants={fadeUpItem} className="product-page__included">
+                <div className="product-page__included-head">
+                  <p className="section-label mb-0">
+                    <Icons.Layers size={14} className="text-brand" />
+                    Everything included
+                  </p>
+                  <p className="product-page__included-sub">
+                    One purchase — full access, no subscriptions.
+                  </p>
+                </div>
+                <motion.ul
+                  className="product-page__feature-grid"
+                  variants={stagger}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewport}
                 >
-                  <Icons.Shop size={18} />
-                  Purchase now — ${product.price.toFixed(2)}
-                  <Icons.ArrowRight size={16} />
-                </Link>
-                <a
-                  href={DISCORD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary w-full justify-center py-3"
-                >
-                  <Icons.Message size={18} />
-                  Questions? Ask on Discord
-                </a>
-                <button
-                  type="button"
-                  onClick={() => addItem(product.id)}
-                  className="product-add-cart-link"
-                >
-                  Add to cart instead
-                </button>
-              </div>
-
-              <ul className="product-trust-row mt-6">
-                <li>
-                  <Icons.Check size={14} className="text-emerald-400" />
-                  Lifetime license
-                </li>
-                <li>
-                  <Icons.Check size={14} className="text-emerald-400" />
-                  Key in minutes
-                </li>
-                <li>
-                  <Icons.Check size={14} className="text-emerald-400" />
-                  Discord support
-                </li>
-              </ul>
-            </aside>
-          </motion.div>
-
-          {product.showSupportedGames && (
-            <div className="mt-10">
-              <SupportedGamesGrid />
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="section-soft py-14 sm:py-16">
-        <div className="container-main">
-          <p className="section-label">
-            <Icons.Check size={14} className="text-brand" />
-            Everything included
-          </p>
-          <p className="mt-2 max-w-xl text-sm text-zinc-500">
-            One purchase, full access — no subscriptions or hidden fees.
-          </p>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {product.features.map((feature, i) => (
-              <motion.div
-                key={feature}
-                initial={{ opacity: 0, y: 8 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ delay: i * 0.04, duration: 0.35, ease: easeOut }}
-                className="product-detail-card"
-              >
-                <span className="product-detail-card__icon">
-                  <Icons.Check size={16} />
-                </span>
-                <span className="text-sm text-zinc-300">{feature}</span>
+                  {product.features.map((feature) => (
+                    <motion.li key={feature} variants={fadeUpItem} className="product-page__feature">
+                      <span className="product-page__feature-icon">
+                        <Icons.Check size={16} />
+                      </span>
+                      <span>{feature}</span>
+                    </motion.li>
+                  ))}
+                </motion.ul>
               </motion.div>
-            ))}
+            </motion.div>
+
+            <motion.aside
+              className="product-page__sidebar"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div className="product-checkout">
+                <div className="product-checkout__glow" aria-hidden />
+
+                {product.featured && savings > 0 && (
+                  <span className="product-checkout__deal">
+                    <Icons.Star size={13} />
+                    {discount}% off — save ${savings.toFixed(2)}
+                  </span>
+                )}
+
+                <div className="product-checkout__price-block">
+                  <div className="product-checkout__price-row">
+                    <span className="product-checkout__price">${product.price.toFixed(2)}</span>
+                    <span className="product-checkout__compare">${product.compareAt.toFixed(2)}</span>
+                  </div>
+                  <p className="product-checkout__price-note">One-time payment · lifetime access</p>
+                </div>
+
+                <div className="product-checkout__status store-product-card__status store-product-card__status--updated">
+                  <span className="store-product-card__status-dot" aria-hidden />
+                  Updated & in stock
+                </div>
+
+                <div className="product-checkout__actions">
+                  <motion.div whileHover={{ scale: 1.02, y: -1 }} whileTap={{ scale: 0.98 }} transition={springSoft}>
+                    <button
+                      type="button"
+                      onClick={openCheckout}
+                      className="product-checkout__buy btn-primary w-full justify-center py-3.5 text-[15px]"
+                    >
+                      <Icons.Shop size={18} />
+                      Buy now — ${product.price.toFixed(2)}
+                    </button>
+                  </motion.div>
+
+                  <button
+                    type="button"
+                    onClick={() => addItem(product.id)}
+                    className="product-checkout__cart btn-secondary w-full justify-center py-3"
+                  >
+                    <Icons.Cart size={17} />
+                    Add to cart
+                  </button>
+
+                  <a
+                    href={DISCORD_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="product-checkout__discord"
+                  >
+                    <Icons.Message size={16} />
+                    Questions? Ask on Discord
+                  </a>
+                </div>
+
+                <ul className="product-checkout__trust">
+                  {trustItems.map(({ icon: Icon, label }) => (
+                    <li key={label}>
+                      <Icon size={15} />
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="product-checkout__perks">
+                  {product.perks.map((perk) => (
+                    <span key={perk} className="product-checkout__perk">
+                      {perk}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <Link to="/free" className="product-page__free-link card mt-4 flex items-center gap-3 p-4">
+                <span className="icon-box-md shrink-0">
+                  <Icons.Gift size={18} />
+                </span>
+                <span className="min-w-0 text-left">
+                  <span className="block text-sm font-semibold text-zinc-100">Want it free?</span>
+                  <span className="block text-xs text-zinc-500">Do tasks for a 24H key</span>
+                </span>
+                <Icons.ArrowRight size={16} className="ml-auto shrink-0 text-brand" />
+              </Link>
+            </motion.aside>
           </div>
+
+          <motion.div
+            className="product-page__footer-cta mt-14 text-center"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={viewport}
+          >
+            <Link to="/store" className="btn-secondary inline-flex">
+              <Icons.Shop size={16} />
+              Back to store
+            </Link>
+          </motion.div>
         </div>
       </section>
 
-      <section className="pb-20 pt-4">
-        <div className="container-main text-center">
-          <Link to="/store" className="text-sm text-brand hover:underline">
-            ← Back to store
-          </Link>
-        </div>
-      </section>
+      <CheckoutModal
+        open={checkoutOpen && (!isCartCheckout || cartLines.length > 0)}
+        onClose={closeCheckout}
+        title={checkoutTitle}
+        subtitle={checkoutSubtitle}
+        thumb={product.media.banner}
+        total={checkoutTotal}
+        komerzaReady={komerzaReady}
+        missingKomerza={missingKomerza}
+        onSubmit={handleCheckout}
+        loading={loading}
+        error={error}
+      />
     </PageShell>
   );
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { Icons } from '../Icons';
 import type { Product } from '../../types';
 
 export type ProductStatus = 'updated' | 'not-updated' | 'out-of-stock';
@@ -45,13 +46,27 @@ export function StoreProductCard({
               e.currentTarget.src = '/fedora-logo-nobg.png';
             }}
           />
-          <div className="store-product-card__overlay" aria-hidden />
-          <span className={`store-product-card__badge store-product-card__badge--${status}`}>
+
+          <div className={`store-product-card__status store-product-card__status--${status}`} role="status">
+            <span className="store-product-card__status-dot" aria-hidden />
             {statusLabel[status]}
-          </span>
-          <div className="store-product-card__footer">
-            <h3 className="store-product-card__name">{product.name}</h3>
-            <p className="store-product-card__price">${product.price.toFixed(2)}</p>
+          </div>
+
+          <div className="store-product-card__blur" aria-hidden />
+
+          <div className="store-product-card__shade" aria-hidden />
+
+          <div className="store-product-card__panel">
+            <div className="store-product-card__info">
+              <h3 className="store-product-card__name">{product.name}</h3>
+              <p className="store-product-card__from">from</p>
+              <p className="store-product-card__price">${product.price.toFixed(2)}</p>
+            </div>
+
+            <span className="store-product-card__buy">
+              <Icons.Cart size={15} />
+              {inStock ? 'Buy Now' : 'Sold Out'}
+            </span>
           </div>
         </div>
       </Link>

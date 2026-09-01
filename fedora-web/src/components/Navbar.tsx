@@ -98,10 +98,11 @@ function NavbarActions({
       <button
         type="button"
         onClick={openCart}
-        className="nav-icon-btn"
+        className="nav-pill-btn"
         aria-label={`Cart, ${itemCount} items`}
       >
-        <Icons.Shop size={17} />
+        <Icons.Cart size={16} />
+        <span className="hidden sm:inline">Cart</span>
         {itemCount > 0 && (
           <span className="cart-nav-badge">{itemCount > 9 ? '9+' : itemCount}</span>
         )}
@@ -113,8 +114,10 @@ function NavbarActions({
             alt=""
             className="h-5 w-5 rounded-full border border-white/20 object-cover"
           />
+        ) : dashboardTo === '/dashboard' ? (
+          <Icons.License size={16} />
         ) : (
-          <Icons.Key size={16} />
+          <Icons.LogIn size={16} />
         )}
         <span className="hidden sm:inline">{dashboardTo === '/dashboard' ? 'My keys' : 'Sign in'}</span>
         <span className="sm:hidden">{dashboardTo === '/dashboard' ? 'Keys' : 'Login'}</span>
@@ -217,12 +220,12 @@ export default function Navbar() {
             <div className="container-main flex flex-col gap-1 py-4">
               <NavLinks pathname={pathname} variant="mobile" />
               <div className="my-2 h-px bg-white/[0.08]" />
-              <button type="button" onClick={openCart} className="btn-secondary w-full justify-center">
-                <Icons.Shop size={18} />
+              <button type="button" onClick={openCart} className="nav-pill-btn w-full justify-center">
+                <Icons.Cart size={16} />
                 Cart{itemCount > 0 ? ` (${itemCount})` : ''}
               </button>
-              <a href={DISCORD_URL} className="btn-secondary w-full justify-center">
-                <Icons.Discord size={18} />
+              <a href={DISCORD_URL} className="nav-pill-btn w-full justify-center">
+                <Icons.Discord size={16} />
                 Discord
               </a>
               <Link to="/dashboard" className="btn-primary w-full justify-center">

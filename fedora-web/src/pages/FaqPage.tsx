@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Icons } from '../components/Icons';
 import { PageHeader, PageShell } from '../components/ui/PageShell';
 import { DISCORD_URL } from '../lib/config';
+import { supportedGamesLabel } from '../lib/gameImages';
 import { easeOut } from '../lib/motion';
 
 type FaqCategory = 'all' | 'buying' | 'delivery' | 'products' | 'support';
@@ -73,7 +74,7 @@ const faqs: {
   {
     category: 'products',
     q: 'Which games are supported?',
-    a: 'Fedora Premium supports 12+ popular Roblox games. Check the product page for the full supported games list.',
+    a: `Fedora Premium currently supports ${supportedGamesLabel()}. Check the product page for the full supported games list.`,
   },
   {
     category: 'support',

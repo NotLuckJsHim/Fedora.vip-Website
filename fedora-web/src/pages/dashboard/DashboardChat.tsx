@@ -217,7 +217,7 @@ export default function DashboardChat() {
             <div className="discord-center discord-center--gate">
               <div className="discord-gate">
                 <div className="discord-gate__glow" aria-hidden />
-                <Icons.Key size={28} className="relative text-brand" aria-hidden />
+                <Icons.License size={28} className="relative text-brand" aria-hidden />
                 <h2>Join #general</h2>
                 <p>
                   This channel is for clients only. Place an order on this email or redeem your license

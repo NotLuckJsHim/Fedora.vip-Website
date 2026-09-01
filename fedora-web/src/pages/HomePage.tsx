@@ -4,10 +4,12 @@ import { motion } from 'framer-motion';
 import { Icons } from '../components/Icons';
 import { HeroSupportedStrip } from '../components/HeroSupportedStrip';
 import { HeroScene } from '../components/HeroScene';
+import { StoreProductCard } from '../components/store/StoreProductCard';
 import { PageShell } from '../components/ui/PageShell';
 import { PRODUCTS, getProduct } from '../types';
 import { easeOut } from '../lib/motion';
 import { DISCORD_URL } from '../lib/config';
+import { supportedGamesLabel } from '../lib/gameImages';
 
 const premium = getProduct('premium');
 
@@ -15,7 +17,7 @@ const features = [
   {
     icon: Icons.Code,
     title: 'Script library',
-    text: 'Curated scripts, fast execution, and frequent meta updates.',
+    text: 'Anime Expeditions supported now — more games added as scripts ship.',
   },
   {
     icon: Icons.Zap,
@@ -55,19 +57,19 @@ const reviews = [
 const faqs = [
   {
     q: 'What do I get with lifetime access?',
-    a: 'One payment unlocks Fedora Premium forever — including future updates.',
+    a: 'One payment unlocks Fedora Premium forever — including every future update.',
   },
   {
     q: 'How fast is delivery?',
-    a: 'Keys are delivered instantly after checkout. Check your email or Discord.',
+    a: 'Keys are delivered instantly after checkout. Check your email or your dashboard.',
   },
   {
     q: 'What games are supported?',
-    a: 'Fedora Premium supports 12+ popular Roblox games with regular script updates.',
+    a: `Fedora Premium currently supports ${supportedGamesLabel()}, with more games on the way.`,
   },
 ];
 
-const viewport = { once: true, margin: '-40px' };
+const viewport = { once: true, margin: '-50px' };
 
 export default function HomePage() {
   const [openFaq, setOpenFaq] = useState(0);
@@ -118,10 +120,9 @@ export default function HomePage() {
               className="mt-9 flex flex-wrap items-center justify-center gap-3"
             >
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                <Link to={`/product/${premium.id}`} className="btn-primary">
+                <Link to="/store" className="btn-primary">
                   <Icons.Shop size={18} />
-                  Get Premium — ${premium.price.toFixed(2)}
-                  <Icons.ArrowRight size={16} />
+                  Browse Products
                 </Link>
               </motion.div>
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
@@ -149,86 +150,45 @@ export default function HomePage() {
         </motion.div>
       </section>
 
-      <section id="products" className="section-soft py-20 sm:py-24">
+      {/* Store */}
+      <section id="products" className="home-section home-section--soft">
         <div className="container-main">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={viewport}
             transition={{ duration: 0.5, ease: easeOut }}
-            className="mb-12 text-center"
+            className="home-head"
           >
             <p className="section-label justify-center">
               <Icons.Shop size={14} className="text-brand" />
               Store
             </p>
-            <h2 className="section-title mt-2">Fedora Premium</h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-500">
-              One lifetime license. No subscriptions.
-            </p>
+            <h2 className="home-head__title">
+              Browse <span className="text-gradient-brand">Products</span>
+            </h2>
+            <p className="home-head__sub">One lifetime license. No subscriptions.</p>
           </motion.div>
 
-          <div className="mx-auto grid max-w-md gap-5">
+          <div className="mx-auto grid max-w-lg gap-5">
             {PRODUCTS.map((product, i) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={viewport}
-                transition={{ delay: i * 0.08, duration: 0.45, ease: easeOut }}
-              >
-                <Link
-                  to={`/product/${product.id}`}
-                  className="card card-interactive group block h-full overflow-hidden ring-1 ring-brand/40 shadow-glow-sm"
-                >
-                  <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-sky-950/80 via-surface-card to-surface">
-                    <img
-                      src={product.media.banner}
-                      alt={product.name}
-                      className="absolute inset-0 h-full w-full object-cover object-center transition group-hover:scale-[1.02]"
-                      onError={(e) => {
-                        e.currentTarget.src = '/fedora-logo-nobg.png';
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <div className="absolute bottom-3 left-3 rounded-xl border border-white/10 bg-black/50 px-3 py-2 backdrop-blur-md">
-                      <p className="text-lg font-bold text-white">${product.price.toFixed(2)}</p>
-                      {product.compareAt && (
-                        <p className="text-[10px] text-zinc-500 line-through">
-                          ${product.compareAt.toFixed(2)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-brand">
-                      {product.tagline}
-                    </p>
-                    <h3 className="mt-1 font-display text-lg font-bold text-zinc-100 group-hover:text-brand">
-                      {product.name}
-                    </h3>
-                    <p className="mt-2 line-clamp-2 text-sm text-zinc-500">{product.description}</p>
-                    <ul className="mt-4 flex flex-wrap gap-2">
-                      {product.perks.map((perk) => (
-                        <li
-                          key={perk}
-                          className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-zinc-400"
-                        >
-                          {perk}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </Link>
-              </motion.div>
+              <StoreProductCard key={product.id} product={product} status="updated" index={i} />
             ))}
+          </div>
+
+          <div className="mt-8 flex justify-center">
+            <Link to="/store" className="btn-secondary text-[13px]">
+              <Icons.Shop size={16} />
+              View full store
+            </Link>
           </div>
         </div>
       </section>
 
-      <section className="py-20 sm:py-24">
+      {/* Featured */}
+      <section className="home-section">
         <div className="container-main">
-          <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
+          <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-14">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -239,11 +199,19 @@ export default function HomePage() {
                 <Icons.Star size={14} className="text-brand" />
                 Featured
               </p>
-              <h2 className="section-title mt-2">{premium.name}</h2>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-zinc-500">
+              <h2 className="home-head__title mt-2 text-left">{premium.name}</h2>
+
+              <div className="home-featured__price">
+                <span className="home-featured__price-now">${premium.price.toFixed(2)}</span>
+                <span className="home-featured__price-was">${premium.compareAt.toFixed(2)}</span>
+                <span className="home-featured__price-note">one-time · lifetime</span>
+              </div>
+
+              <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-500">
                 {premium.description}
               </p>
-              <ul className="mt-8 space-y-3">
+
+              <ul className="mt-7 space-y-3">
                 {premium.perks.map((text) => (
                   <li key={text} className="flex items-center gap-3 text-sm text-zinc-400">
                     <span className="icon-box-sm">
@@ -253,80 +221,111 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-              <Link to={`/product/${premium.id}`} className="btn-primary mt-8 inline-flex">
-                <Icons.Shop size={18} />
-                Get Premium — ${premium.price.toFixed(2)}
-              </Link>
+
+              <div className="mt-8 flex flex-wrap gap-3">
+                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
+                  <Link to="/product/premium?checkout=1" className="btn-primary">
+                    <Icons.Cart size={18} />
+                    Buy now
+                  </Link>
+                </motion.div>
+                <Link to="/product/premium" className="btn-secondary">
+                  View details
+                  <Icons.ArrowRight size={16} />
+                </Link>
+              </div>
             </motion.div>
+
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={viewport}
-              className="card overflow-hidden p-2"
+              transition={{ duration: 0.55, ease: easeOut }}
             >
-              <img
-                src={premium.media.banner}
-                alt={premium.name}
-                className="w-full rounded-xl object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = '/fedora-logo-nobg.png';
-                }}
-              />
+              <Link to="/product/premium" className="home-featured-media">
+                <img
+                  src={premium.media.banner}
+                  alt={premium.name}
+                  onError={(e) => {
+                    e.currentTarget.src = '/fedora-logo-nobg.png';
+                  }}
+                />
+                <span className="home-featured-media__scrim" aria-hidden />
+                <span className="home-featured-media__tag">
+                  <span className="home-featured-media__dot" />
+                  {supportedGamesLabel()} supported
+                </span>
+                <span className="home-featured-media__price">${premium.price.toFixed(2)}</span>
+              </Link>
             </motion.div>
           </div>
         </div>
       </section>
 
-      <section className="section-soft py-20 sm:py-24">
+      {/* Why Fedora */}
+      <section className="home-section home-section--soft">
         <div className="container-main">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={viewport}
-            className="mb-12 text-center"
+            transition={{ duration: 0.5, ease: easeOut }}
+            className="home-head"
           >
             <p className="section-label justify-center">
               <Icons.Zap size={14} className="text-brand" />
               Why Fedora
             </p>
-            <h2 className="section-title mt-2">Built for serious players</h2>
+            <h2 className="home-head__title">Built for serious players</h2>
           </motion.div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             {features.map(({ icon: Icon, title, text }, i) => (
               <motion.div
                 key={title}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={viewport}
-                transition={{ delay: i * 0.06 }}
-                whileHover={{ y: -4 }}
-                className="card p-6"
+                transition={{ delay: i * 0.07, duration: 0.5, ease: easeOut }}
+                className="home-feature"
               >
                 <span className="icon-box-md">
                   <Icon size={22} />
                 </span>
-                <h3 className="mt-5 font-display text-base font-bold text-zinc-100">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-500">{text}</p>
+                <h3 className="home-feature__title">{title}</h3>
+                <p className="home-feature__text">{text}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-20 sm:py-24">
+      {/* Reviews */}
+      <section className="home-section">
         <div className="container-main">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={viewport}
-            className="mb-12 text-center"
+            transition={{ duration: 0.5, ease: easeOut }}
+            className="home-head"
           >
             <p className="section-label justify-center">
               <Icons.Star size={14} className="text-brand" />
               Reviews
             </p>
-            <h2 className="section-title mt-2">Trusted by the community</h2>
+            <h2 className="home-head__title">Trusted by the community</h2>
+            <span className="home-rating-chip">
+              <span className="home-stars">
+                {Array.from({ length: 5 }).map((_, j) => (
+                  <Icons.Star key={j} size={14} />
+                ))}
+              </span>
+              <strong>4.9</strong>
+              <span>from 300+ buyers</span>
+            </span>
           </motion.div>
+
           <div className="grid gap-5 md:grid-cols-3">
             {reviews.map((r, i) => (
               <motion.article
@@ -334,20 +333,25 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={viewport}
-                transition={{ delay: i * 0.07 }}
-                className="card p-6"
+                transition={{ delay: i * 0.08, duration: 0.5, ease: easeOut }}
+                className="home-review"
               >
-                <div className="flex gap-0.5 text-brand">
+                <span className="home-review__quote" aria-hidden>
+                  &rdquo;
+                </span>
+                <span className="home-stars">
                   {Array.from({ length: 5 }).map((_, j) => (
                     <Icons.Star key={j} size={14} />
                   ))}
-                </div>
-                <p className="mt-4 flex-grow text-sm leading-relaxed text-zinc-400">{r.text}</p>
-                <div className="mt-6 flex items-center gap-3 border-t border-white/[0.06] pt-4">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/20 text-sm font-bold text-brand">
-                    {r.initial}
+                </span>
+                <p className="home-review__text">{r.text}</p>
+                <div className="home-review__foot">
+                  <span className="home-review__avatar">{r.initial}</span>
+                  <span className="home-review__name">{r.name}</span>
+                  <span className="home-review__verified">
+                    <Icons.Check size={12} />
+                    Verified
                   </span>
-                  <span className="text-sm font-medium text-zinc-200">{r.name}</span>
                 </div>
               </motion.article>
             ))}
@@ -355,78 +359,89 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section-soft py-20 sm:py-24">
+      {/* FAQ */}
+      <section className="home-section home-section--soft">
         <div className="container-main max-w-3xl">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={viewport}
-            className="mb-10 text-center"
+            transition={{ duration: 0.5, ease: easeOut }}
+            className="home-head"
           >
             <p className="section-label justify-center">
               <Icons.Message size={14} className="text-brand" />
               FAQ
             </p>
-            <h2 className="section-title mt-2">Common questions</h2>
+            <h2 className="home-head__title">Common questions</h2>
           </motion.div>
-          <div className="space-y-3">
+
+          <div className="home-faq-list">
             {faqs.map((item, i) => (
-              <div
+              <motion.div
                 key={item.q}
-                className={`card overflow-hidden transition-colors ${
-                  openFaq === i ? 'border-brand/35' : ''
-                }`}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ delay: i * 0.06, duration: 0.45, ease: easeOut }}
+                className={`home-faq-item ${openFaq === i ? 'home-faq-item--open' : ''}`}
               >
                 <button
                   type="button"
                   onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-zinc-100"
+                  className="home-faq-item__q"
                 >
                   {item.q}
                   <Icons.ChevronDown
                     size={18}
-                    className={`shrink-0 text-brand transition-transform ${
-                      openFaq === i ? 'rotate-180' : ''
+                    className={`home-faq-item__chevron ${
+                      openFaq === i ? 'home-faq-item__chevron--open' : ''
                     }`}
                   />
                 </button>
-                {openFaq === i && (
-                  <p className="border-t border-white/[0.06] px-5 pb-4 pt-0 text-sm leading-relaxed text-zinc-500">
-                    {item.a}
-                  </p>
-                )}
-              </div>
+                {openFaq === i && <p className="home-faq-item__a">{item.a}</p>}
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="pb-16 sm:pb-20">
+      {/* CTA */}
+      <section className="home-section home-section--last">
         <div className="container-main">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={viewport}
-            className="card p-10 text-center sm:p-12"
+            transition={{ duration: 0.55, ease: easeOut }}
+            className="home-cta"
           >
-            <span className="icon-box-lg mx-auto">
-              <Icons.Message size={28} />
-            </span>
-            <h2 className="mt-6 font-display text-2xl font-bold text-zinc-50 sm:text-3xl">
-              Ready to <span className="text-gradient-brand">upgrade your stack</span>?
-            </h2>
-            <p className="mx-auto mt-3 max-w-md text-sm text-zinc-500">
-              Fedora Premium — lifetime access for ${premium.price.toFixed(2)}.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link to={`/product/${premium.id}`} className="btn-primary">
-                <Icons.Shop size={18} />
-                Get Premium
-              </Link>
-              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-                <Icons.Message size={18} />
-                Discord support
-              </a>
+            <span className="home-cta__glow" aria-hidden />
+            <div className="home-cta__inner">
+              <span className="icon-box-lg mx-auto">
+                <Icons.Message size={28} />
+              </span>
+              <h2 className="home-cta__title">
+                Ready to <span className="text-gradient-brand">upgrade your stack</span>?
+              </h2>
+              <p className="home-cta__sub">
+                Fedora Premium — lifetime access for ${premium.price.toFixed(2)}.
+              </p>
+              <div className="home-cta__actions">
+                <Link to="/product/premium?checkout=1" className="btn-primary">
+                  <Icons.Cart size={18} />
+                  Get Premium
+                </Link>
+                <a
+                  href={DISCORD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  <Icons.Message size={18} />
+                  Discord support
+                </a>
+              </div>
             </div>
           </motion.div>
         </div>

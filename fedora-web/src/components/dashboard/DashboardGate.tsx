@@ -6,18 +6,6 @@ import { useAuth } from '../../context/AuthContext';
 export function DashboardGate() {
   const { configured, loading, user } = useAuth();
 
-  if (!configured) {
-    return (
-      <PageShell>
-        <section className="pt-28 pb-24 sm:pt-36">
-          <div className="container-main">
-            <ConfigNotice />
-          </div>
-        </section>
-      </PageShell>
-    );
-  }
-
   if (loading) {
     return (
       <PageShell>
@@ -28,7 +16,19 @@ export function DashboardGate() {
     );
   }
 
+  // A guest session is enough to view the dashboard, even without Supabase.
   if (!user) {
+    if (!configured) {
+      return (
+        <PageShell>
+          <section className="pt-28 pb-24 sm:pt-36">
+            <div className="container-main">
+              <ConfigNotice />
+            </div>
+          </section>
+        </PageShell>
+      );
+    }
     return <Navigate to="/login" replace />;
   }
 

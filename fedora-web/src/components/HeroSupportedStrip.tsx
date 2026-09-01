@@ -3,7 +3,7 @@ import { Icons } from './Icons';
 import { GAME_IMAGE_COUNT, GAME_IMAGES, gameImageUrl } from '../lib/gameImages';
 
 export function HeroSupportedStrip() {
-  const loop = [...GAME_IMAGES, ...GAME_IMAGES];
+  const loop = GAME_IMAGES.length > 1 ? [...GAME_IMAGES, ...GAME_IMAGES] : GAME_IMAGES;
 
   return (
     <section className="hero-games-scroll" aria-label="Supported Roblox games">
